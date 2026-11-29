@@ -6,7 +6,7 @@ La API de mods sigue [semver](https://semver.org):
 - **Minor** — un lote aditivo grande (toda una superficie `ctx` nueva). Los mods antiguos siguen funcionando sin cambios.
 - **Patch** — cualquier otra adición (un método, un evento o un campo nuevos) más arreglos de comportamiento que los mods puedan observar.
 
-**Cada cambio de la API recibe una versión nueva — patch incluido.** Pon en `manifest.apiVersion` la
+**Cada release con cambios en la API recibe una versión nueva, incluso si es un parche.** Pon en `manifest.apiVersion` la
 versión que introdujo lo más nuevo que usa tu mod, y un editor más antiguo que eso rechazará el mod en
 lugar de ejecutarlo hasta que reviente en un método que no tiene:
 
@@ -26,6 +26,8 @@ Cuando hay un salto de versión major, este archivo recibe una sección con la n
 
 ### Añadido
 
+- `ctx.map` permite consultar, añadir, modificar y eliminar conexiones con vecinos y capas de imagen de referencia.
+- Cambia la colocación de referencias mediante `ctx.map.updateReference()` y escucha `map.neighbors.changed` y `map.references.changed`.
 - `ctx.editor.runGame()` permite seleccionar el ejecutable en cada llamada.
 - `ctx.ui.registerShortcut` acepta un `label` opcional para la ayuda contextual. Los atajos con ámbito aparecen en su panel o diálogo, incluidos los diálogos y paneles personalizados. La barra principal lista los atajos globales con nombre y refleja las reasignaciones de los atajos de menú.
 

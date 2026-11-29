@@ -155,6 +155,24 @@ map.createUndoScope(mapId, label): UndoScope
 
 ---
 
+### Neighbor connections and reference images
+
+These asynchronous methods are available in Mod API 1.0.4. They work on maps in the current project and persist changes immediately.
+
+| Method | Behavior |
+| --- | --- |
+| `getNeighbors(mapId)` | Returns connections oriented from this map as `{ neighborMapId, side, offset, depth? }`. |
+| `setNeighbor(mapId, connection)` | Adds or replaces the connection to that neighbor. The side is north, east, south or west. Offset and depth are in tiles. Use depth `-1` for the full neighbor or omit it to inherit the editor preference. |
+| `removeNeighbor(mapId, neighborMapId)` | Removes the bidirectional connection. |
+| `getReferences(mapId)` | Returns reference IDs, transforms, visibility and placement. |
+| `addReference(mapId, source)` | Imports a project-relative PNG, JPEG or WebP and returns the new reference. |
+| `updateReference(mapId, referenceId, patch)` | Updates `name`, `visible`, `x`, `y`, `scale`, `scaleY`, `rotation`, `flipH`, `flipV` or `opacity`. Positions are pixels, rotation is degrees and scale and opacity are percentages. |
+| `removeReference(mapId, referenceId)` | Removes the layer from the map. |
+
+`patch.placement` also accepts `below`, `above`, `native:0` through `native:2`, or `extended:<id>`. An extended layer uses its saved ID (the public layer index minus 3).
+
+Invalid or overlapping connections and invalid reference updates reject the promise. Reference edits participate in the editor's reference-layer history.
+
 ## `tileset`
 
 ```ts
