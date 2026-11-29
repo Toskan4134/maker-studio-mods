@@ -6,9 +6,13 @@ via `ctx.bus.emit(name, payload)` (rarely needed — most mods only listen).
 The TypeScript source of truth is the `EventMap` interface in
 [`mod-api.d.ts`](./mod-api.d.ts).
 
+Neighbor and reference changes via `ctx.map` save their own project metadata and do not emit tile or map-save events.
+
 | Event                | Payload                                                                  | Cancellable |
 |----------------------|---------------------------------------------------------------------------|-------------|
 | `map.loaded`         | `{ mapId, width, height }`                                                | no          |
+| `map.neighbors.changed` | `{ mapId }`, emitted for each affected endpoint after saving (since 1.0.4) | no |
+| `map.references.changed` | `{ mapId }`, emitted after saving or undoing/redoing a reference edit (since 1.0.4) | no |
 | `map.unloaded`       | `{ mapId }`                                                               | no          |
 | `map.tile.changed`   | `{ mapId, layer, x, y, oldId, newId }` (single-tile writes only)          | no          |
 | `map.batch.changed`  | `{ mapId, layer, count, label }`                                          | no          |

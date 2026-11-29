@@ -431,6 +431,8 @@ export interface EventMap {
   "hover.changed":      { mapId: number; x: number | null; y: number | null };
   /** Fired when the tile clipboard changes (copy, cut, or clear). */
   "clipboard.changed":  { hasData: boolean; tiles?: number };
+  "map.neighbors.changed": { mapId: number };
+  "map.references.changed": { mapId: number };
   /** Fired when any brush property changes (size, rotation, flip, color effects). */
   "brush.changed":      { size: number; rotation: number; flipH: boolean; flipV: boolean; opacity: number; hue: number; saturation: number; lighting: number };
   /** Fired when the active tileset in the palette changes or is reloaded. */
@@ -551,7 +553,47 @@ export interface EditorCtx {
   isLbdsProject?(): Promise<boolean>;
 }
 
+export interface NeighborConnection {
+  neighborMapId: number;
+  side: "north" | "east" | "south" | "west";
+  /** Offset along the edge in tiles. */
+  offset: number;
+  /** Preview depth in tiles. Use -1 for the full neighbor. */
+  depth?: number;
+}
+
+export interface ReferenceTransform {
+  name: string;
+  visible: boolean;
+  x: number;
+  y: number;
+  scale: number;
+  scaleY?: number;
+  rotation?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  opacity: number;
+}
+
+export interface PublicReferenceLayer extends ReferenceTransform {
+  id: string;
+  placement: "below" | "above" | `native:${number}` | `extended:${number}`;
+}
+
+export type ReferencePatch = Partial<ReferenceTransform & Pick<PublicReferenceLayer, "placement">>;
+
 export interface MapCtx {
+  /** List saved connections oriented from this map. */
+  getNeighbors?(mapId: number): Promise<NeighborConnection[]>;
+  /** Add or replace the connection to neighborMapId. */
+  setNeighbor?(mapId: number, connection: NeighborConnection): Promise<void>;
+  removeNeighbor?(mapId: number, neighborMapId: number): Promise<void>;
+  getReferences?(mapId: number): Promise<PublicReferenceLayer[]>;
+  /** Import a project-relative PNG, JPEG or WebP. */
+  addReference?(mapId: number, source: string): Promise<PublicReferenceLayer>;
+  /** Update a reference transform. Positions are pixels, scale and opacity are percentages. */
+  updateReference?(mapId: number, referenceId: string, patch: ReferencePatch): Promise<void>;
+  removeReference?(mapId: number, referenceId: string): Promise<void>;
   info(mapId: number): PublicMapInfo | null;
   layers(mapId: number): PublicLayerInfo[];
   readTile(mapId: number, layer: number, x: number, y: number): number;

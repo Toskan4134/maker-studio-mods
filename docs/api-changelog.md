@@ -6,7 +6,7 @@ The mod API follows [semver](https://semver.org):
 - **Minor** — a large additive batch (a whole new `ctx` surface). Old mods keep working without changes.
 - **Patch** — anything else additive (a new method, event, or field) plus behaviour fixes mods can observe.
 
-**Every API change gets a new version — including patch.** Set `manifest.apiVersion` to the version
+**Releases with API changes get a new version, including patch releases.** Set `manifest.apiVersion` to the version
 that introduced the newest thing your mod uses, and an editor older than that refuses the mod instead
 of running it into a crash on a method it doesn't have:
 
@@ -29,6 +29,8 @@ When a major bump happens, this file gets a section with the new shape and a lin
 
 ### Added
 
+- `ctx.map` can list, add, update and remove neighbor connections and reference image layers.
+- Set reference placement through `ctx.map.updateReference()` and subscribe to `map.neighbors.changed` and `map.references.changed`.
 - `ctx.editor.runGame()` supports per-call executable selection.
 - `ctx.ui.registerShortcut` accepts an optional `label` for contextual Controls. Scoped shortcuts appear on their surface, including custom dialogs and contributed panels. The main toolbar lists labeled global shortcuts and reflects menu shortcut overrides.
 

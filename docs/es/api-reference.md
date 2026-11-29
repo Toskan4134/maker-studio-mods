@@ -156,6 +156,24 @@ map.createUndoScope(mapId, label): UndoScope
 
 ---
 
+### Conexiones e imágenes de referencia
+
+Estos métodos asíncronos están disponibles en la API de mods 1.0.4. Operan sobre los mapas del proyecto actual y guardan los cambios de inmediato.
+
+| Método | Comportamiento |
+| --- | --- |
+| `getNeighbors(mapId)` | Devuelve las conexiones orientadas desde este mapa como `{ neighborMapId, side, offset, depth? }`. |
+| `setNeighbor(mapId, connection)` | Añade o reemplaza la conexión con ese vecino. El lado es `north`, `east`, `south` o `west`. El desplazamiento y la profundidad se miden en tiles. Usa profundidad `-1` para mostrar el vecino completo u omítela para heredar la preferencia del editor. |
+| `removeNeighbor(mapId, neighborMapId)` | Elimina la conexión bidireccional. |
+| `getReferences(mapId)` | Devuelve los IDs, las transformaciones, la visibilidad y la colocación de las referencias. |
+| `addReference(mapId, source)` | Importa un PNG, JPEG o WebP mediante una ruta relativa al proyecto y devuelve la nueva referencia. |
+| `updateReference(mapId, referenceId, patch)` | Actualiza `name`, `visible`, `x`, `y`, `scale`, `scaleY`, `rotation`, `flipH`, `flipV` u `opacity`. Las posiciones se indican en píxeles, la rotación en grados y la escala y opacidad en porcentajes. |
+| `removeReference(mapId, referenceId)` | Quita la capa del mapa. |
+
+`patch.placement` también acepta `below`, `above`, de `native:0` a `native:2` o `extended:<id>`. Para una capa extendida usa su ID guardado (el índice público menos 3).
+
+Las conexiones inválidas o solapadas y los ajustes de referencia inválidos rechazan la promesa. Las ediciones de referencias se integran en el historial de capas de referencia del editor.
+
 ## `tileset`
 
 ```ts

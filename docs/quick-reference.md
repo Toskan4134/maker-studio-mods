@@ -103,6 +103,18 @@ const layers = ctx.map.layers(mapId);
 // [{ index, name, visible, opacity, kind }]
 ```
 
+## Connect maps and import a reference
+
+Mod API 1.0.4.
+
+```js
+await ctx.map.setNeighbor(mapId, { neighborMapId: 8, side: "east", offset: -2 });
+const plan = await ctx.map.addReference(mapId, "Graphics/Plans/Town.png");
+await ctx.map.updateReference(mapId, plan.id, { x: 32, opacity: 60 });
+await ctx.map.updateReference(mapId, plan.id, { placement: "below" });
+ctx.bus.on("map.references.changed", ({ mapId }) => refreshReferences(mapId));
+```
+
 ## Read tileset data
 
 ```js

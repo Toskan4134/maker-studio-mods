@@ -4,9 +4,13 @@ Todos los nombres de evento y formas de payload. Escucha vía `ctx.bus.on(name, 
 
 La fuente de verdad en TypeScript es la interfaz `EventMap` en [`mod-api.d.ts`](../mod-api.d.ts).
 
+Los cambios de conexiones y referencias mediante `ctx.map` guardan sus propios metadatos de proyecto y no emiten eventos de tiles ni de guardado del mapa.
+
 | Evento               | Payload                                                                  | Cancelable |
 |----------------------|---------------------------------------------------------------------------|-------------|
 | `map.loaded`         | `{ mapId, width, height }`                                                | no          |
+| `map.neighbors.changed` | `{ mapId }`, se emite para cada mapa afectado tras guardar (desde 1.0.4) | no |
+| `map.references.changed` | `{ mapId }`, se emite tras guardar, deshacer o rehacer una edición de referencia (desde 1.0.4) | no |
 | `map.unloaded`       | `{ mapId }`                                                               | no          |
 | `map.tile.changed`   | `{ mapId, layer, x, y, oldId, newId }` (solo escrituras de un tile)       | no          |
 | `map.batch.changed`  | `{ mapId, layer, count, label }`                                          | no          |
