@@ -37,6 +37,8 @@ The TypeScript source of truth is the `EventMap` interface in
 | `game.launch`        | `{ gameRoot: string }`                                                    | no          |
 | `keybind.triggered`  | `{ actionId: string }`                                                    | no          |
 
+The `saturation` in `brush.changed` uses the [stored saturation encoding](api-reference.md#editor).
+
 ## When events fire
 
 - **`map.loaded`** — after a map's tiles, layers, and shadow data have been

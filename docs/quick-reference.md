@@ -91,6 +91,8 @@ const tileId = ctx.map.readTile(mapId, layer, x, y);
 ctx.map.writeTile(mapId, layer, x, y, newTileId, "paint");
 ```
 
+Tile and brush `saturation` fields use the [stored saturation encoding](api-reference.md#editor).
+
 ## Read map info
 
 ```js

@@ -90,6 +90,8 @@ const tileId = ctx.map.readTile(mapId, layer, x, y);
 ctx.map.writeTile(mapId, layer, x, y, newTileId, "paint");
 ```
 
+Los campos `saturation` de tiles y pinceles siguen la [codificación de saturación guardada](api-reference.md#editor).
+
 ## Leer info del mapa
 
 ```js
