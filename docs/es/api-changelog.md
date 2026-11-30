@@ -28,11 +28,13 @@ Cuando hay un salto de versión major, este archivo recibe una sección con la n
 
 - `ctx.map` permite consultar, añadir, modificar y eliminar conexiones con vecinos y capas de imagen de referencia.
 - Cambia la colocación de referencias mediante `ctx.map.updateReference()` y escucha `map.neighbors.changed` y `map.references.changed`.
+- **`ctx.shadow.getConfig?()` / `ctx.shadow.setConfig?()`** leen y editan la dirección, altura, tinte, opacidad, desplazamientos y segunda sombra 3D de una sombra (`PublicShadowConfig`). `setConfig` regenera la imagen desde sus tiles de origen en su sitio, en un único paso de deshacer. Ver [api-reference.md](./api-reference.md#configuración-de-sombra).
 - `ctx.editor.runGame()` permite seleccionar el ejecutable en cada llamada.
 - `ctx.ui.registerShortcut` acepta un `label` opcional para la ayuda contextual. Los atajos con ámbito aparecen en su panel o diálogo, incluidos los diálogos y paneles personalizados. La barra principal lista los atajos globales con nombre y refleja las reasignaciones de los atajos de menú.
 
 ### Corregido
 
+- **`ctx.shadow.create` / `ctx.shadow.generateFromTiles`** construyen una configuración de sombra real y aceptan un `Partial<PublicShadowConfig>` opcional. Los antiguos campos `blurRadius` y `color` nunca correspondieron al motor de sombras y se ignoran; `offsetX`/`offsetY` ahora van en tiles, recortados a -10..10.
 - `map.layers()`, `map.addLayer()`, la lectura y escritura de tiles y los cambios de capa usan los mismos índices para las capas extendidas.
 - **`ctx.ui.showToast`**. Los toasts de error quedan fijos por defecto. Un valor explícito de `durationMs` tiene prioridad en cualquier nivel. Se añade `showCopyButton` para controlar si se muestra el botón de copiar.
 

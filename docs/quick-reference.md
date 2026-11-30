@@ -143,6 +143,16 @@ ctx.tileset.setGlyphStyle({
 });
 ```
 
+## Edit a shadow
+
+```js
+const cfg = ctx.shadow.getConfig(mapId, shadowId);   // null if missing
+await ctx.shadow.setConfig(mapId, shadowId, { direction: 90, height: 1.2, tintColor: "#202040" });
+// config: { direction 0..360, height 0..2, tintColor "#rrggbb", shadowOpacity 0..255,
+//           offsetX/offsetY -10..10 tiles, threeDShadow, secondOffsetX/secondOffsetY }
+// Rebuilds the image from its source tiles, one undo step. Out-of-range clamps, wrong types throw.
+```
+
 ## Fog / panorama / custom layer groups
 
 ```js

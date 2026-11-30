@@ -27,11 +27,13 @@ When a major bump happens, this file gets a section with the new shape and a lin
 
 - `ctx.map` can list, add, update and remove neighbor connections and reference image layers.
 - Set reference placement through `ctx.map.updateReference()` and subscribe to `map.neighbors.changed` and `map.references.changed`.
+- **`ctx.shadow.getConfig?()` / `ctx.shadow.setConfig?()`** read and edit a shadow's direction, height, tint, opacity, offsets and 3D second shadow (`PublicShadowConfig`). `setConfig` rebuilds the image from its source tiles in place as one undo step. See [api-reference.md](./api-reference.md#shadow-config).
 - `ctx.editor.runGame()` supports per-call executable selection.
 - `ctx.ui.registerShortcut` accepts an optional `label` for contextual Controls. Scoped shortcuts appear on their surface, including custom dialogs and contributed panels. The main toolbar lists labeled global shortcuts and reflects menu shortcut overrides.
 
 ### Fixed
 
+- **`ctx.shadow.create` / `ctx.shadow.generateFromTiles`** build a real shadow config and take an optional `Partial<PublicShadowConfig>`. The old `blurRadius` and `color` fields never matched the shadow engine and are ignored; `offsetX`/`offsetY` are now in tiles, clamped to -10..10.
 - Undo groups and scopes now include tile-data writes and undo changes across all affected layers together. A scope records its history on the map passed to `createUndoScope`.
 - `map.layers()`, `map.addLayer()`, tile reads and writes, and layer changes now agree on extended tile layer indices.
 - **`ctx.ui.showToast`**. Error toasts now stay visible by default. Explicit `durationMs` values override the default for any level. Added `showCopyButton` to control whether the copy button is visible.

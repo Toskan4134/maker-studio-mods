@@ -21,7 +21,7 @@ Todas las capacidades del mod se alcanzan a través de él.
 | `editor`     | `EditorCtx`           | Estado activo de mapa / capa / herramienta. |
 | `map`        | `MapCtx`              | Leer y escribir tiles, consultar capas. |
 | `tileset`    | `TilesetCtx`          | Imágenes de tileset y propiedades de tile. |
-| `shadow`     | `ShadowCtx`           | Consultas de la capa de sombra. |
+| `shadow`     | `ShadowCtx`           | Capas de sombra: consultas, CRUD y configuración. |
 | `fog`        | `FogCtx`              | Consultas y configuración de la capa de fog (grupo de capa gráfica por encima de los tiles). |
 | `panorama`   | `FogCtx`              | Capas de panorama — misma superficie que `fog`, bajo los tiles. |
 | `layerGroups`| `LayerGroupsCtx`      | Grupos de capa gráfica personalizados con prioridades definidas por el mod. |
@@ -720,18 +720,46 @@ asset subido.
 shadow.list(mapId): { id, name, visible }[]
 shadow.setVisible(mapId, shadowId, visible): void
 shadow.info(mapId, shadowId): { id, name, visible, opacity } | null
-shadow.create(mapId, name?): { id, name }
+shadow.create(mapId, name?, config?: Partial<PublicShadowConfig>): { id, name }
 shadow.delete(mapId, shadowId): void
 shadow.setOpacity(mapId, shadowId, opacity: number): void
+shadow.getConfig(mapId, shadowId): PublicShadowConfig | null
+shadow.setConfig(mapId, shadowId, patch: Partial<PublicShadowConfig>): Promise<boolean>
 shadow.generateFromTiles(
   mapId,
   tiles: Array<{ x, y, tileId, tileData? }>,
-  config?: { blurRadius?, offsetX?, offsetY?, color? }
+  config?: Partial<PublicShadowConfig>
 ): Promise<{ shadowId: number } | null>
 ```
 
 `setOpacity` define la opacidad (0-255) de una capa de sombra existente.
 `generateFromTiles` genera programáticamente una imagen de sombra a partir de una lista explícita de tiles y la añade como nueva capa de sombra. Devuelve el nuevo id de sombra, o `null` si la generación falló (p. ej. atlas de tileset no cargado).
+
+### Configuración de sombra
+
+`PublicShadowConfig` contiene los ajustes del popup de sombras del editor. Los campos omitidos toman el valor por defecto.
+
+| Campo | Rango | Por defecto | Significado |
+|---|---|---|---|
+| `direction` | 0..360 | `180` | Ángulo de brújula hacia el que apunta la sombra: 0 arriba, 90 derecha, 180 abajo, 270 izquierda. Se ajusta al rango. |
+| `height` | 0..2 | `0.6` | Longitud como múltiplo de la altura del origen. `0` es una losa plana bajo el origen. |
+| `tintColor` | `"#rrggbb"` | `"#000000"` | Tinte de la silueta. |
+| `shadowOpacity` | 0..255 | `89` | Oscuridad horneada en la imagen. La opacidad de capa de `setOpacity` se aplica encima. |
+| `offsetX`, `offsetY` | -10..10 | `0` | Desplazamiento en **tiles**. |
+| `threeDShadow` | boolean | `false` | Proyecta además una segunda sombra desde el borde superior del origen. |
+| `secondOffsetX`, `secondOffsetY` | -10..10 | `0` | Desplazamiento de la segunda sombra, en tiles. |
+
+`setConfig` fusiona `patch` con la configuración de la sombra y regenera la imagen a partir de los tiles que la
+proyectan, conservando su id, nombre, visibilidad y posición en la lista de capas. La edición es un único paso de
+deshacer y marca el mapa como no guardado. Los números fuera de rango se recortan; un número no finito, un
+`threeDShadow` que no sea boolean o un `tintColor` que no sea `#rrggbb` lanza un `TypeError`. Resuelve `false` si el
+mapa o la sombra no existen. Una sombra creada con `create` no tiene tiles de origen, así que `setConfig` solo guarda su configuración.
+
+```js
+const [first] = ctx.shadow.list(mapId);
+const cfg = ctx.shadow.getConfig(mapId, first.id);
+await ctx.shadow.setConfig(mapId, first.id, { direction: (cfg.direction + 45) % 360, height: 1 });
+```
 
 ---
 

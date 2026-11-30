@@ -142,6 +142,16 @@ ctx.tileset.setGlyphStyle({
 });
 ```
 
+## Editar una sombra
+
+```js
+const cfg = ctx.shadow.getConfig(mapId, shadowId);   // null si no existe
+await ctx.shadow.setConfig(mapId, shadowId, { direction: 90, height: 1.2, tintColor: "#202040" });
+// config: { direction 0..360, height 0..2, tintColor "#rrggbb", shadowOpacity 0..255,
+//           offsetX/offsetY -10..10 tiles, threeDShadow, secondOffsetX/secondOffsetY }
+// Regenera la imagen desde sus tiles de origen, un paso de deshacer. Fuera de rango se recorta; tipos erróneos lanzan.
+```
+
 ## Grupos de capa de fog / panorama / personalizados
 
 ```js

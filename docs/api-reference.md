@@ -21,7 +21,7 @@ All mod capabilities are reached through it.
 | `editor`     | `EditorCtx`           | Active map / layer / tool state. |
 | `map`        | `MapCtx`              | Read and write tiles, query layers. |
 | `tileset`    | `TilesetCtx`          | Tileset images and tile properties. |
-| `shadow`     | `ShadowCtx`           | Shadow layer queries. |
+| `shadow`     | `ShadowCtx`           | Shadow layers: queries, CRUD and config. |
 | `fog`        | `FogCtx`              | Fog layer queries and config (above-tile graphic layer group). |
 | `panorama`   | `FogCtx`              | Panorama layers — same surface as `fog`, beneath the tiles. |
 | `layerGroups`| `LayerGroupsCtx`      | Custom graphic layer groups with mod-defined priorities. |
@@ -714,18 +714,46 @@ Image assets (`largeImage`, `smallImage`) must be uploaded in the [Discord Devel
 shadow.list(mapId): { id, name, visible }[]
 shadow.setVisible(mapId, shadowId, visible): void
 shadow.info(mapId, shadowId): { id, name, visible, opacity } | null
-shadow.create(mapId, name?): { id, name }
+shadow.create(mapId, name?, config?: Partial<PublicShadowConfig>): { id, name }
 shadow.delete(mapId, shadowId): void
 shadow.setOpacity(mapId, shadowId, opacity: number): void
+shadow.getConfig(mapId, shadowId): PublicShadowConfig | null
+shadow.setConfig(mapId, shadowId, patch: Partial<PublicShadowConfig>): Promise<boolean>
 shadow.generateFromTiles(
   mapId,
   tiles: Array<{ x, y, tileId, tileData? }>,
-  config?: { blurRadius?, offsetX?, offsetY?, color? }
+  config?: Partial<PublicShadowConfig>
 ): Promise<{ shadowId: number } | null>
 ```
 
 `setOpacity` sets the opacity (0-255) of an existing shadow layer.
-`generateFromTiles` programmatically generates a shadow image from an explicit tile list and appends it as a new shadow layer. Returns the new shadow id, or `null` if generation failed (e.g. tileset atlas not loaded).
+`generateFromTiles` programmatically generates a shadow image from an explicit tile list and appends it as a new shadow layer. The tiles are taken as lying on the map's active layer, which sets the shadow's draw order and which painted tiles it follows. Returns the new shadow id, or `null` if generation failed (e.g. tileset atlas not loaded).
+
+### Shadow config
+
+`PublicShadowConfig` holds the settings of the editor's shadow popup. Omitted fields take the default.
+
+| Field | Range | Default | Meaning |
+|---|---|---|---|
+| `direction` | 0..360 | `180` | Compass angle the shadow points to: 0 up, 90 right, 180 down, 270 left. Wrapped into range. |
+| `height` | 0..2 | `0.6` | Length as a multiple of the source's height. `0` is a flat slab under the source. |
+| `tintColor` | `"#rrggbb"` | `"#000000"` | Silhouette tint. |
+| `shadowOpacity` | 0..255 | `89` | Darkness baked into the image. The layer opacity from `setOpacity` applies on top. |
+| `offsetX`, `offsetY` | -10..10 | `0` | Position nudge in **tiles**. |
+| `threeDShadow` | boolean | `false` | Also cast a second shadow from the source's top edge. |
+| `secondOffsetX`, `secondOffsetY` | -10..10 | `0` | Position nudge of the second shadow, in tiles. |
+
+`setConfig` merges `patch` into the shadow's config and rebuilds the image from the tiles that cast it,
+keeping its id, name, visibility and position in the layer list. The edit is one undo step and marks the
+map unsaved. Out-of-range numbers are clamped; a non-finite number, a non-boolean `threeDShadow` or a
+`tintColor` that is not `#rrggbb` throws a `TypeError`. It resolves `false` when the map or shadow does not exist.
+A shadow made with `create` has no source tiles, so `setConfig` only stores its config.
+
+```js
+const [first] = ctx.shadow.list(mapId);
+const cfg = ctx.shadow.getConfig(mapId, first.id);
+await ctx.shadow.setConfig(mapId, first.id, { direction: (cfg.direction + 45) % 360, height: 1 });
+```
 
 ---
 

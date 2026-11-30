@@ -1000,26 +1000,57 @@ export interface TilesetGlyphStyle {
   strokeWidth: number;
 }
 
+/** How a shadow is cast — the settings of the editor's shadow popup. */
+export interface PublicShadowConfig {
+  /** Compass angle the shadow points to, 0..360: 0 = up, 90 = right, 180 = down, 270 = left. */
+  direction: number;
+  /** Length as a multiple of the source's height, 0..2. 0 = flat slab under the source. */
+  height: number;
+  /** Silhouette tint, `"#rrggbb"`. */
+  tintColor: string;
+  /** Darkness baked into the shadow image, 0..255. The layer opacity (`setOpacity`) applies on top. */
+  shadowOpacity: number;
+  /** Position nudge in tiles, -10..10. */
+  offsetX: number;
+  offsetY: number;
+  /** Also cast a second shadow from the source's top edge, merged with the first. */
+  threeDShadow: boolean;
+  /** Position nudge of the second shadow in tiles, -10..10. */
+  secondOffsetX: number;
+  secondOffsetY: number;
+}
+
 export interface ShadowCtx {
   list(mapId: number): { id: number; name: string; visible: boolean }[];
   setVisible(mapId: number, shadowId: number, visible: boolean): void;
   /** Get shadow details including opacity. */
   info(mapId: number, shadowId: number): { id: number; name: string; visible: boolean; opacity: number } | null;
-  /** Create a new shadow layer. Returns the new shadow's id and name. */
-  create(mapId: number, name?: string): { id: number; name: string };
+  /** Create an empty shadow layer (no source tiles). Returns the new shadow's id and name. */
+  create(mapId: number, name?: string, config?: Partial<PublicShadowConfig>): { id: number; name: string };
   /** Delete a shadow layer by id. */
   delete(mapId: number, shadowId: number): void;
 
   /** Set opacity (0-255) for a shadow layer. */
   setOpacity?(mapId: number, shadowId: number, opacity: number): void;
+  /** A copy of the shadow's config, or null when the map or shadow does not exist. */
+  getConfig?(mapId: number, shadowId: number): PublicShadowConfig | null;
   /**
-   * Generate a shadow from an explicit tile list and config.
+   * Merge `patch` into the shadow's config and rebuild its image from its source
+   * tiles. Id, name, visibility and order are kept; one Ctrl+Z reverts it.
+   * Numbers are clamped to their documented range; a wrong type throws.
+   * Resolves false when the map or shadow does not exist.
+   */
+  setConfig?(mapId: number, shadowId: number, patch: Partial<PublicShadowConfig>): Promise<boolean>;
+  /**
+   * Generate a shadow from an explicit tile list, taken as lying on the
+   * map's active layer. `config` fills in
+   * `PublicShadowConfig` defaults (direction 180, height 0.6, black, 89).
    * Returns the new shadow layer id, or null if generation failed.
    */
   generateFromTiles?(
     mapId: number,
     tiles: Array<{ x: number; y: number; tileId: number; tileData?: PublicTileData }>,
-    config?: { blurRadius?: number; offsetX?: number; offsetY?: number; color?: string },
+    config?: Partial<PublicShadowConfig>,
   ): Promise<{ shadowId: number } | null>;
 }
 
