@@ -22,6 +22,10 @@ Cuando hay un salto de versión major, este archivo recibe una sección con la n
 
 ---
 
+## Sin publicar
+
+- Las API de tiles y pinceles también exponen la saturación absoluta del editor como valores de 201 a 301. Los multiplicadores de 0 a 200 conservan su significado.
+
 ## 1.0.4
 
 ### Añadido

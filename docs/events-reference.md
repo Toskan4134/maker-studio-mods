@@ -41,6 +41,8 @@ Neighbor and reference changes via `ctx.map` save their own project metadata and
 | `game.launch`        | `{ gameRoot: string }`                                                    | no          |
 | `keybind.triggered`  | `{ actionId: string }`                                                    | no          |
 
+The `saturation` in `brush.changed` uses the [stored saturation encoding](api-reference.md#editor).
+
 ## When events fire
 
 - **`map.loaded`** — after a map's tiles, layers, and shadow data have been

@@ -76,6 +76,8 @@ incluidos (`"brush"`, `"eraser"`, ...) como ids de herramientas registradas por 
 `setBrushSize` cambia el tamaño activo del pincel. `setBrushTileProperties` fusiona props parciales
 en el pincel actual. `setViewport` hace pan/zoom sobre el mapa activo.
 
+Las API de pinceles y tiles exponen el valor guardado de `saturation`. Los valores anteriores de 0 a 200 son multiplicadores relativos y 100 conserva el color original. La escala de saturación absoluta codifica de 0 a 100 % como `201 + porcentaje`. Conserva el valor guardado al copiar un tile o pincel y usa `editor.version()` antes de escribir valores absolutos si tu mod admite editores anteriores.
+
 ```ts
 editor.theme(): "dark" | "light"
 editor.animationFrame(): number

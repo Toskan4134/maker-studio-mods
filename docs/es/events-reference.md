@@ -39,6 +39,8 @@ Los cambios de conexiones y referencias mediante `ctx.map` guardan sus propios m
 | `game.launch`        | `{ gameRoot: string }`                                                    | no          |
 | `keybind.triggered`  | `{ actionId: string }`                                                    | no          |
 
+El valor `saturation` de `brush.changed` sigue la [codificación de saturación guardada](api-reference.md#editor).
+
 ## Cuándo se disparan los eventos
 
 - **`map.loaded`** — después de que los tiles, capas y datos de sombra de un mapa se hayan cargado en memoria y se haya abierto una pestaña. Momento seguro para consultar `ctx.map.info(...)`.

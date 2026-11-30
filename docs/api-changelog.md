@@ -21,6 +21,10 @@ When a major bump happens, this file gets a section with the new shape and a lin
 
 ---
 
+## Unreleased
+
+- Tile and brush APIs also expose absolute saturation from the editor as stored values 201–301. Legacy multipliers 0–200 keep their meaning.
+
 ## 1.0.4
 
 ### Added

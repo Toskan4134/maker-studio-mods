@@ -77,6 +77,8 @@ built-in ids (`"brush"`, `"eraser"`, ...) and ids of mod-registered tools.
 `setBrushSize` changes the active brush size. `setBrushTileProperties` merges
 partial props into the current brush. `setViewport` pans/zooms the active map.
 
+The brush and tile APIs expose the stored `saturation` value. Legacy values 0–200 are relative multipliers, with 100 preserving the source color. The absolute saturation scale encodes 0–100% as `201 + percentage`. Preserve the stored value when copying a tile or brush, and use `editor.version()` before writing absolute values if your mod supports older editors.
+
 ```ts
 editor.theme(): "dark" | "light"
 editor.animationFrame(): number
