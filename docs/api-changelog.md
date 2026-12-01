@@ -21,15 +21,12 @@ When a major bump happens, this file gets a section with the new shape and a lin
 
 ---
 
-## Unreleased
-
-- Tile and brush APIs also expose absolute saturation from the editor as stored values 201–301. Legacy multipliers 0–200 keep their meaning.
-
 ## 1.0.4
 
 ### Added
 
 - `ctx.map` can list, add, update and remove neighbor connections and reference image layers.
+- Tile and brush APIs also expose absolute saturation from the editor as stored values 201–301. Legacy multipliers 0–200 keep their meaning.
 - Set reference placement through `ctx.map.updateReference()` and subscribe to `map.neighbors.changed` and `map.references.changed`.
 - **`ctx.shadow.getConfig?()` / `ctx.shadow.setConfig?()`** read and edit a shadow's direction, height, tint, opacity, offsets and 3D second shadow (`PublicShadowConfig`). `setConfig` rebuilds the image from its source tiles in place as one undo step. See [api-reference.md](./api-reference.md#shadow-config).
 - `ctx.editor.runGame()` supports per-call executable selection.
