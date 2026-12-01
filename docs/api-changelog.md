@@ -37,7 +37,7 @@ When a major bump happens, this file gets a section with the new shape and a lin
 
 ### Fixed
 
-- **`ctx.shadow.create` / `ctx.shadow.generateFromTiles`** build a real shadow config and take an optional `Partial<PublicShadowConfig>`. The old `blurRadius` and `color` fields never matched the shadow engine and are ignored; `offsetX`/`offsetY` are now in tiles, clamped to -10..10.
+- **`ctx.shadow.create` / `ctx.shadow.generateFromTiles`** build a real shadow config and take an optional `Partial<PublicShadowConfig>`. The old `blurRadius` and `color` fields never matched the shadow engine and are ignored but still type-check, so existing mods compile unchanged; `offsetX`/`offsetY` are now in tiles, clamped to -10..10.
 - Undo groups and scopes now include tile-data writes and undo changes across all affected layers together. A scope records its history on the map passed to `createUndoScope`.
 - `map.layers()`, `map.addLayer()`, tile reads and writes, and layer changes now agree on extended tile layer indices.
 - **`ctx.ui.showToast`**. Error toasts now stay visible by default. Explicit `durationMs` values override the default for any level. Added `showCopyButton` to control whether the copy button is visible.

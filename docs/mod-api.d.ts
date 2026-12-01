@@ -1050,7 +1050,12 @@ export interface ShadowCtx {
   generateFromTiles?(
     mapId: number,
     tiles: Array<{ x: number; y: number; tileId: number; tileData?: PublicTileData }>,
-    config?: Partial<PublicShadowConfig>,
+    config?: Partial<PublicShadowConfig> & {
+      /** @deprecated Ignored; kept so mods written for 1.0.3 still compile. */
+      blurRadius?: number;
+      /** @deprecated Ignored; use `tintColor`. */
+      color?: string;
+    },
   ): Promise<{ shadowId: number } | null>;
 }
 
