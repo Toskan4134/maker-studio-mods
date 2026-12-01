@@ -6,9 +6,13 @@ via `ctx.bus.emit(name, payload)` (rarely needed — most mods only listen).
 The TypeScript source of truth is the `EventMap` interface in
 [`mod-api.d.ts`](./mod-api.d.ts).
 
+Neighbor and reference changes via `ctx.map` save their own project metadata and do not emit tile or map-save events.
+
 | Event                | Payload                                                                  | Cancellable |
 |----------------------|---------------------------------------------------------------------------|-------------|
 | `map.loaded`         | `{ mapId, width, height }`                                                | no          |
+| `map.neighbors.changed` | `{ mapId }`, emitted for each affected endpoint after saving (since 1.0.4) | no |
+| `map.references.changed` | `{ mapId }`, emitted after saving or undoing/redoing a reference edit (since 1.0.4) | no |
 | `map.unloaded`       | `{ mapId }`                                                               | no          |
 | `map.tile.changed`   | `{ mapId, layer, x, y, oldId, newId }` (single-tile writes only)          | no          |
 | `map.batch.changed`  | `{ mapId, layer, count, label }`                                          | no          |
@@ -37,6 +41,8 @@ The TypeScript source of truth is the `EventMap` interface in
 | `game.launch`        | `{ gameRoot: string }`                                                    | no          |
 | `keybind.triggered`  | `{ actionId: string }`                                                    | no          |
 
+The `saturation` in `brush.changed` uses the [stored saturation encoding](api-reference.md#editor).
+
 ## When events fire
 
 - **`map.loaded`** — after a map's tiles, layers, and shadow data have been
@@ -62,7 +68,7 @@ The TypeScript source of truth is the `EventMap` interface in
   or closed in the dock.
 - **`selection.changed`** — fires when the tile selection changes (set,
   clear, modify).
-- **`layer.changed`** — fires when a layer is mutated. `change` is one of:
+- **`layer.changed`** — fires when a layer is mutated. The `layerIndex` of an added tile layer matches `map.layers()`. `change` is one of:
   `"visibility"`, `"opacity"`, `"added"`, `"removed"`, `"active"`.
 - **`viewport.changed`** — fires when the map viewport pans or zooms.
 - **`hover.changed`** — fires when the cursor moves to a different tile. `x`/`y` are `null` when the cursor leaves the map canvas.
@@ -74,10 +80,10 @@ The TypeScript source of truth is the `EventMap` interface in
 - **`event.changed`** — fires after any RMXP event mutation (create, delete, move, update).
 - **`paste.before`** — fires before a paste operation is committed. **Cancellable** — return `{ cancel: true, reason: "..." }` to abort. `tileCount` is the number of tiles in the clipboard.
 - **`stats.changed`** — fires periodically (~60s) with updated editor statistics snapshots. `global` contains lifetime stats, `project` contains current project stats (or `null` if no project open).
-- **`keybind.changed`** — fires when a keybind is changed via the settings dialog or the `ctx.keybinds` API. `actionId` is the affected action, `oldKey` and `newKey` are the normalized combo strings (e.g. `"ctrl+s"`).
+- **`keybind.changed`** — fires on a conflict-free `ctx.keybinds.set` and on `ctx.keybinds.reset`. `actionId` identifies the built-in action and `oldKey` and `newKey` contain the normalized combos (for example, `"ctrl+s"`). The Keyboard Shortcuts dialog writes assignments directly and bypasses this event.
 - **`locale.changed`** — fires when the active editor language changes (View → Language, `ctx.i18n.setLocale`, or a mod-provided locale registering/unregistering). `locale` is the new locale code (e.g. `"en"`, `"es"`, or a mod-registered code). `ctx.i18n.onChanged(cb)` is the convenience wrapper.
-- **`game.launch`** — fires once per Run Game invocation (toolbar button, menu item, or the `app.runGame` shortcut), right after the game-root check passes — before dirty maps are saved and the game actually launches. Fires regardless of outcome (launched, already running, a Proton prefix prompt shown/cancelled on Linux, or a launch error), so it's a reliable "the user asked to run the game" signal rather than a "game started" one.
-- **`keybind.triggered`** — fires when the global shortcut dispatcher resolves a keydown to a built-in `actionId` and is about to run its handler. This is the *only* reliable way for a mod to know "the keyboard was just used for X": the dispatcher calls `e.stopImmediatePropagation()` right after resolving, and it's mounted on `window` in the capture phase before any mod loads — so a mod's own `keydown` listener, on whatever target or phase, never sees the event for a shortcut that actually fired. Does **not** cover mod-registered shortcuts (`ctx.menu.registerMenuItem`'s `shortcut`, `ctx.ui.registerShortcut`) — those resolve on a separate path.
+- **`game.launch`** — fires once per Run Game invocation (toolbar button, menu item, or the `app.runGame` shortcut), right after the game-root check passes — before dirty maps are saved and the game actually launches. Fires regardless of outcome (launched, already running, a Proton prefix prompt shown/cancelled on Linux, or a launch error), so it's a reliable "the user asked to run the game" signal rather than a "game started" one. Calls to `ctx.editor.runGame()` do not emit this event.
+- **`keybind.triggered`** — reports the `actionId` asynchronously when the ordinary global shortcut dispatcher invokes a built-in handler. It reports dispatch even if the action has nothing to do in the current state. Local editor actions, the Close Dialog stack, the early Reset App and Toggle DevTools handlers, and mod registrations bypass this emission.
 
 ## Cancellable handlers
 

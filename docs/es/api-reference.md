@@ -21,7 +21,7 @@ Todas las capacidades del mod se alcanzan a través de él.
 | `editor`     | `EditorCtx`           | Estado activo de mapa / capa / herramienta. |
 | `map`        | `MapCtx`              | Leer y escribir tiles, consultar capas. |
 | `tileset`    | `TilesetCtx`          | Imágenes de tileset y propiedades de tile. |
-| `shadow`     | `ShadowCtx`           | Consultas de la capa de sombra. |
+| `shadow`     | `ShadowCtx`           | Capas de sombra: consultas, CRUD y configuración. |
 | `fog`        | `FogCtx`              | Consultas y configuración de la capa de fog (grupo de capa gráfica por encima de los tiles). |
 | `panorama`   | `FogCtx`              | Capas de panorama — misma superficie que `fog`, bajo los tiles. |
 | `layerGroups`| `LayerGroupsCtx`      | Grupos de capa gráfica personalizados con prioridades definidas por el mod. |
@@ -69,12 +69,14 @@ editor.setViewOptions(opts: Partial<{...}>): void
 ```
 
 Acceso de lectura/escritura al estado del editor. `version()` devuelve la versión del editor en
-ejecución (p. ej. `"1.0.0"`) — el mismo valor contra el que compara el actualizador interno de la
-app; útil para gating de características detrás de un `minStudioVersion`. `setTool` admite tanto ids
+ejecución (p. ej. `"1.0.0"`), el mismo valor que usa el actualizador. Úsalo para comprobar si el
+editor incluye funciones añadidas durante una misma versión de la API. `setTool` admite tanto IDs
 incluidos (`"brush"`, `"eraser"`, ...) como ids de herramientas registradas por mods.
 
 `setBrushSize` cambia el tamaño activo del pincel. `setBrushTileProperties` fusiona props parciales
 en el pincel actual. `setViewport` hace pan/zoom sobre el mapa activo.
+
+Las API de pinceles y tiles exponen el valor guardado de `saturation`. Los valores anteriores de 0 a 200 son multiplicadores relativos y 100 conserva el color original. La escala de saturación absoluta codifica de 0 a 100 % como `201 + porcentaje`. Conserva el valor guardado al copiar un tile o pincel y usa `editor.version()` antes de escribir valores absolutos si tu mod admite editores anteriores.
 
 ```ts
 editor.theme(): "dark" | "light"
@@ -83,13 +85,15 @@ editor.requestRedraw(): void
 editor.setStatusBarText(text: string | null): void
 editor.recentMaps(): number[]
 editor.projectName(): string | null
+editor.isLbdsProject?(): Promise<boolean>
 ```
 
 `theme()` es un atajo para `viewOptions().darkMode ? "dark" : "light"`.
 `animationFrame()` devuelve un contador grueso (~10fps) útil para animar overlays.
 `requestRedraw()` dispara un evento DOM `mod:requestRedraw` para re-renderizados del canvas.
 `setStatusBarText(text)` define un mensaje de estado transitorio propiedad del mod (pasa `null` para limpiarlo). Se limpia automáticamente al descargar el mod.
-`recentMaps()` devuelve los IDs de mapas abiertos, los más recientes primero. `projectName()` devuelve el nombre de la carpeta del juego.
+`recentMaps()` devuelve los IDs de los mapas abiertos en el orden de sus pestañas. `projectName()` devuelve el nombre de la carpeta del juego.
+`isLbdsProject?.()` comprueba si el proyecto usa una integración de La Base de Sky. Devuelve `false` si no detecta una variante de LBDS. Está disponible desde Maker Studio v1.10.0 (API de mods 1.0.3).
 
 ---
 
@@ -125,7 +129,9 @@ reversibles como cualquier edición incluida.
 
 `writeTileData` escribe propiedades completas por tile (rotación, flip, opacidad, etc.) en capas
 extendidas. `setSelection` crea o limpia una selección de tiles.
-La gestión de capas opera sobre capas extendidas (3+). `createMap` crea un archivo de mapa nuevo y
+Usa el índice devuelto por `layers()` o `addLayer()` al leer o escribir tiles.
+Los índices de las capas extendidas empiezan en 4 y pueden dejar huecos al borrar capas.
+`createMap` crea un archivo de mapa nuevo y
 lo registra en MapInfos. `deleteMap` elimina el archivo de mapa.
 
 ```ts
@@ -149,6 +155,24 @@ map.createUndoScope(mapId, label): UndoScope
 `createUndoScope` devuelve un objeto scope — llama a `.write()`/`.writeData()` para encolar escrituras, luego `.commit()` para aplicarlas como una sola entrada de undo (o `.abort()` para descartarlas).
 
 ---
+
+### Conexiones e imágenes de referencia
+
+Estos métodos asíncronos están disponibles en la API de mods 1.0.4. Operan sobre los mapas del proyecto actual y guardan los cambios de inmediato.
+
+| Método | Comportamiento |
+| --- | --- |
+| `getNeighbors(mapId)` | Devuelve las conexiones orientadas desde este mapa como `{ neighborMapId, side, offset, depth? }`. |
+| `setNeighbor(mapId, connection)` | Añade o reemplaza la conexión con ese vecino. El lado es `north`, `east`, `south` o `west`. El desplazamiento y la profundidad se miden en tiles. Usa profundidad `-1` para mostrar el vecino completo u omítela para heredar la preferencia del editor. |
+| `removeNeighbor(mapId, neighborMapId)` | Elimina la conexión bidireccional. |
+| `getReferences(mapId)` | Devuelve los IDs, las transformaciones, la visibilidad y la colocación de las referencias. |
+| `addReference(mapId, source)` | Importa un PNG, JPEG o WebP mediante una ruta relativa al proyecto y devuelve la nueva referencia. |
+| `updateReference(mapId, referenceId, patch)` | Actualiza `name`, `visible`, `x`, `y`, `scale`, `scaleY`, `rotation`, `flipH`, `flipV` u `opacity`. Las posiciones se indican en píxeles, la rotación en grados y la escala y opacidad en porcentajes. |
+| `removeReference(mapId, referenceId)` | Quita la capa del mapa. |
+
+`patch.placement` también acepta `below`, `above`, de `native:0` a `native:2` o `extended:<id>`. Para una capa extendida usa su ID guardado (el índice público menos 3).
+
+Las conexiones inválidas o solapadas y los ajustes de referencia inválidos rechazan la promesa. Las ediciones de referencias se integran en el historial de capas de referencia del editor.
 
 ## `tileset`
 
@@ -698,18 +722,46 @@ asset subido.
 shadow.list(mapId): { id, name, visible }[]
 shadow.setVisible(mapId, shadowId, visible): void
 shadow.info(mapId, shadowId): { id, name, visible, opacity } | null
-shadow.create(mapId, name?): { id, name }
+shadow.create(mapId, name?, config?: Partial<PublicShadowConfig>): { id, name }
 shadow.delete(mapId, shadowId): void
 shadow.setOpacity(mapId, shadowId, opacity: number): void
+shadow.getConfig(mapId, shadowId): PublicShadowConfig | null
+shadow.setConfig(mapId, shadowId, patch: Partial<PublicShadowConfig>): Promise<boolean>
 shadow.generateFromTiles(
   mapId,
   tiles: Array<{ x, y, tileId, tileData? }>,
-  config?: { blurRadius?, offsetX?, offsetY?, color? }
+  config?: Partial<PublicShadowConfig>
 ): Promise<{ shadowId: number } | null>
 ```
 
 `setOpacity` define la opacidad (0-255) de una capa de sombra existente.
 `generateFromTiles` genera programáticamente una imagen de sombra a partir de una lista explícita de tiles y la añade como nueva capa de sombra. Devuelve el nuevo id de sombra, o `null` si la generación falló (p. ej. atlas de tileset no cargado).
+
+### Configuración de sombra
+
+`PublicShadowConfig` contiene los ajustes del popup de sombras del editor. Los campos omitidos toman el valor por defecto.
+
+| Campo | Rango | Por defecto | Significado |
+|---|---|---|---|
+| `direction` | 0..360 | `180` | Ángulo de brújula hacia el que apunta la sombra: 0 arriba, 90 derecha, 180 abajo, 270 izquierda. Se ajusta al rango. |
+| `height` | 0..2 | `0.6` | Longitud como múltiplo de la altura del origen. `0` es una losa plana bajo el origen. |
+| `tintColor` | `"#rrggbb"` | `"#000000"` | Tinte de la silueta. |
+| `shadowOpacity` | 0..255 | `89` | Oscuridad horneada en la imagen. La opacidad de capa de `setOpacity` se aplica encima. |
+| `offsetX`, `offsetY` | -10..10 | `0` | Desplazamiento en **tiles**. |
+| `threeDShadow` | boolean | `false` | Proyecta además una segunda sombra desde el borde superior del origen. |
+| `secondOffsetX`, `secondOffsetY` | -10..10 | `0` | Desplazamiento de la segunda sombra, en tiles. |
+
+`setConfig` fusiona `patch` con la configuración de la sombra y regenera la imagen a partir de los tiles que la
+proyectan, conservando su id, nombre, visibilidad y posición en la lista de capas. La edición es un único paso de
+deshacer y marca el mapa como no guardado. Los números fuera de rango se recortan; un número no finito, un
+`threeDShadow` que no sea boolean o un `tintColor` que no sea `#rrggbb` lanza un `TypeError`. Resuelve `false` si el
+mapa o la sombra no existen. Una sombra creada con `create` no tiene tiles de origen, así que `setConfig` solo guarda su configuración.
+
+```js
+const [first] = ctx.shadow.list(mapId);
+const cfg = ctx.shadow.getConfig(mapId, first.id);
+await ctx.shadow.setConfig(mapId, first.id, { direction: (cfg.direction + 45) % 360, height: 1 });
+```
 
 ---
 
@@ -834,7 +886,14 @@ condición) más su lista de comandos:
 
 ```ts
 page.list?: PublicEventCommand[]
+page.always_on_bottom: boolean
+page.block?: boolean
+page.condition.tree?: ConditionNode
 ```
+
+`always_on_bottom` dibuja el evento debajo de los personajes si la integración está instalada. Si también está activo `always_on_top`, este último tiene prioridad.
+
+`block: true` hace que el evento sea infranqueable, aunque tenga `through`. Los campos de condición opcionales `switch1_negate`, `switch2_negate` y `self_switch_negate` comprueban que el interruptor esté desactivado. `condition.tree` admite grupos AND/OR anidados de interruptores, variables e interruptores locales. La raíz es un grupo. Deben cumplirse tanto el árbol como las condiciones básicas. Estos campos están disponibles desde Maker Studio v1.4.0.
 
 `list` está **siempre presente** en las páginas devueltas por `getFull()`, y es **opcional**
 cuando devuelves páginas a `update()` — ómítelo para dejar intactos los comandos existentes de esa
@@ -1177,6 +1236,10 @@ paneles.
 null si se cancela. `showContextMenu` muestra un menú contextual nativo en las coordenadas de
 pantalla dadas, con etiquetas, acciones, separadores y submenús.
 
+Los toasts se cierran a los 8 segundos por defecto. Los errores siguen visibles hasta que se cierran. Usa `durationMs: 0` para dejar un aviso fijo o un valor positivo en milisegundos para elegir la duración de cualquier nivel. Los valores positivos se limitan al intervalo de 500 a 2 147 483 647 ms. Los valores inválidos usan el plazo por defecto del nivel. Al retirar el puntero de un toast temporal se reinicia la cuenta completa. Usa `showCopyButton: false` para ocultar el botón de copiar. Por defecto está visible.
+
+`showUnsavedChangesDialog({ title?, message?, saveLabel?, discardLabel? })` devuelve una promesa con `"save"`, `"discard"` o `"cancel"`. El mod aplica la decisión. Con `showCustomDialog({ …, onCloseRequest })`, Escape, el botón de cierre y el fondo llaman a tu función. Usa el `close()` devuelto para cerrar el diálogo cuando corresponda. Ambas opciones están disponibles desde Maker Studio v1.0.0.
+
 ### Botones de acción en toasts
 
 ```js
@@ -1380,15 +1443,17 @@ ctx.ui.registerShortcut("Ctrl+Shift+F", () => {
 });
 
 const scope = document.querySelector<HTMLElement>(".my-panel");
-if (scope) ctx.ui.registerShortcut("Ctrl+Shift+F", () => {}, { scope });
+if (scope) ctx.ui.registerShortcut("Ctrl+Shift+F", () => {}, { scope, label: "Buscar recursos" });
 ```
+
+Desde la API de mods 1.0.4, `label` añade el atajo a la ayuda contextual. Los atajos con ámbito aparecen en su panel o diálogo. Un diálogo o panel personalizado muestra el botón de teclado cuando tiene un atajo con nombre. Los atajos globales con nombre, incluidos los de menú, aparecen en la ayuda de la barra principal. Al liberar el registro, se retira la entrada.
 
 Registra atajos de teclado. Formato de tecla: `"Ctrl+Shift+F"`, `"Alt+G"`, etc. Si omites el tercer
 argumento, se conserva el comportamiento global existente. Usa `{ scope: HTMLElement }` para que el
 atajo solo se aplique cuando el `composedPath()` del evento de teclado contenga ese elemento. Para
 una misma tecla, gana el ámbito coincidente más cercano frente a ámbitos más generales y atajos sin
 ámbito. Los campos editables y las superficies `contenteditable` conservan prioridad para escribir
-y usar sus propios atajos. Los atajos de mod tienen prioridad sobre los atajos incluidos.
+y usar sus propios atajos. Los atajos con ámbito pueden funcionar en diálogos. Los atajos sin ámbito funcionan en el espacio de trabajo. Ambos ceden ante Cerrar diálogo, Reiniciar aplicación y Alternar DevTools. En los ajustes de Atajos de teclado aparecen los atajos de menú de mods. Los registros directos con nombre se muestran en Controles, la ayuda contextual.
 
 ### Paneles en ventanas separadas (popout)
 
@@ -1583,6 +1648,13 @@ Ejemplo completo de los dos mecanismos juntos: [`script-bridge`](../../examples/
 
 ---
 
+
+### Ejecutar el juego
+
+`ctx.editor.runGame({ entrypoint?: string })` devuelve una promesa con `"launched"`, `"cancelled"` o `"already_running"`. Esta última respuesta indica que ya había una instancia y no se abrió otra. La ruta se pasa relativa al proyecto. Si se omite, se usa el ajuste **Ejecutable del juego** o la detección automática. Se aplica el flujo de Run, incluido el aviso de mapas sin guardar. La promesa se rechaza si falla el lanzamiento, no hay proyecto o hay una solicitud en curso.
+
+Para abrir dos ejecutables distintos desde una acción, espera a que termine la primera llamada antes de iniciar la segunda. Ambas instancias se ejecutan desde la raíz del proyecto y pueden compartir partidas guardadas.
+
 ## `simulator`
 
 El Game Simulator interpreta un subconjunto útil de RMXP. Lo que no puede ejecutar — sobre todo
@@ -1670,11 +1742,11 @@ keybinds.onChanged(cb: (actionId, oldKey, newKey) => void): Disposable
 
 Consulta y modifica los atajos de teclado del editor. `KeybindInfo` contiene `actionId`, `label`, `category`, `key`, `defaultKey`, e `isCustom`.
 
-`set` devuelve el ID de acción en conflicto si la tecla ya está bindeada, o `null` en caso de éxito. El formato de tecla usa notación normalizada: `"ctrl+s"`, `"ctrl+shift+s"`, `"g"`, etc.
+`set` aplica la asignación y devuelve el ID de la primera acción integrada en conflicto, o `null` si la tecla está libre. Las demás asignaciones conservan su tecla. Usa una combinación como `"ctrl+s"`, `"ctrl+shift+s"` o `"g"`. Control y Comando/Meta se normalizan como `ctrl`.
 
-`onChanged` se suscribe a cualquier cambio de keybind (desde el diálogo de ajustes u otros mods). Devuelve un `Disposable`.
+`onChanged` devuelve una suscripción `Disposable` a `keybind.changed`. La API emite el evento al llamar a `set` sin conflicto y al llamar a `reset`. Los cambios en el diálogo Atajos de teclado se aplican sin emitir este evento.
 
-Los IDs de acción incluidos comprenden: `tool.brush`, `tool.eraser`, `tool.fill`, `tool.rectangle`, `tool.eyedropper`, `tool.select`, `tool.pan`, `view.toggleGrid`, `view.toggleCollision`, `view.toggleDim`, `brush.sizeUp`, `brush.sizeDown`, `brush.rotateCW`, `brush.rotateCCW`, `zoom.in`, `zoom.out`, `layer.select1`–`layer.select9`, `edit.save`, `edit.saveAll`, `edit.saveShadow`, `edit.undo`, `edit.redo`, `edit.selectAll`, `edit.deselect`, `edit.copy`, `edit.paste`, `edit.cut`, `app.runGame`, `dev.toggleDevTools`. Llama a `ctx.keybinds.list()` para el conjunto completo.
+Llama a `ctx.keybinds.list()` para consultar el catálogo completo de acciones integradas y a `ctx.keybinds.get(actionId)` para consultar una acción concreta, como `edit.undo` o `app.closeDialog`. El catálogo cubre todas las pantallas del editor, incluidos los valores de tilesets, los comandos de evento, las rutas visuales, los scripts y los controles del simulador. Los atajos de menú de mods y los controles fijos quedan fuera de esta API.
 
 ### Ciclo de vida
 

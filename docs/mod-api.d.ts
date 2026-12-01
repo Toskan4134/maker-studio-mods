@@ -174,6 +174,12 @@ export interface PublicEvent {
   trigger?: number;
 }
 
+export type ConditionNode =
+  | { kind: "switch"; id: number; negate?: boolean }
+  | { kind: "variable"; id: number; value: number; negate?: boolean }
+  | { kind: "self_switch"; ch: string; negate?: boolean }
+  | { kind: "group"; op: "and" | "or"; children: ConditionNode[] };
+
 export interface PublicEventPage {
   trigger: number;
   graphic: { character_name: string; character_hue: number; direction: number; pattern: number; opacity: number };
@@ -184,14 +190,18 @@ export interface PublicEventPage {
   step_anime: boolean;
   direction_fix: boolean;
   through: boolean;
+  /** Maker Studio extension: always impassable, ignoring tile passage bits and Through. */
+  block?: boolean;
   always_on_top: boolean;
   /** Maker Studio extension: draw the event below every character. */
   always_on_bottom: boolean;
   condition: {
-    switch1_valid: boolean; switch1_id: number;
-    switch2_valid: boolean; switch2_id: number;
+    switch1_valid: boolean; switch1_id: number; switch1_negate?: boolean;
+    switch2_valid: boolean; switch2_id: number; switch2_negate?: boolean;
     variable_valid: boolean; variable_id: number; variable_value: number;
-    self_switch_valid: boolean; self_switch_ch: string;
+    self_switch_valid: boolean; self_switch_ch: string; self_switch_negate?: boolean;
+    /** Advanced conditions, combined with the basic conditions by AND. */
+    tree?: ConditionNode;
   };
   /** The page's event commands. Always present on pages returned by
    *  `events.getFull()`; optional when passing pages to `events.update()`
@@ -309,6 +319,13 @@ export interface InputDialogOptions {
   cancelLabel?: string;
 }
 
+export interface UnsavedChangesDialogOptions {
+  title?: string;
+  message?: string;
+  saveLabel?: string;
+  discardLabel?: string;
+}
+
 export interface CustomDialogOptions {
   title: string;
   width?: string;
@@ -318,6 +335,9 @@ export interface CustomDialogOptions {
    *  editor's theme CSS variables (`var(--bg-primary)`, `var(--accent)`, …)
    *  cascade in — use them to match the app. Return a cleanup function or void. */
   render(body: HTMLElement): (() => void) | void;
+  /** Handles a close request from Escape, the close button, or the backdrop.
+   *  Call the returned close handle when the dialog is ready to close. */
+  onCloseRequest?: () => void;
 }
 
 /** A clickable button rendered on a toast. Clicking any action button
@@ -330,9 +350,11 @@ export interface ToastAction {
 export interface ToastOptions {
   message: string;
   level?: "info" | "warn" | "error";
-  /** Auto-dismiss after N ms; default 3000 (floored at 500). Pass 0 for a
-   *  sticky toast that never auto-dismisses (the user closes it manually). */
+  /** Milliseconds before dismissal. Defaults to 8000, or 0 for errors.
+   *  Zero keeps the toast visible. Positive durations range from 500 to 2147483647 ms. */
   durationMs?: number;
+  /** Show the copy button. Defaults to true. */
+  showCopyButton?: boolean;
   /** Primary action button, rendered rightmost (before the close button). */
   action?: ToastAction;
   /** Secondary action button, rendered left of the primary action. Use for
@@ -409,6 +431,8 @@ export interface EventMap {
   "hover.changed":      { mapId: number; x: number | null; y: number | null };
   /** Fired when the tile clipboard changes (copy, cut, or clear). */
   "clipboard.changed":  { hasData: boolean; tiles?: number };
+  "map.neighbors.changed": { mapId: number };
+  "map.references.changed": { mapId: number };
   /** Fired when any brush property changes (size, rotation, flip, color effects). */
   "brush.changed":      { size: number; rotation: number; flipH: boolean; flipV: boolean; opacity: number; hue: number; saturation: number; lighting: number };
   /** Fired when the active tileset in the palette changes or is reloaded. */
@@ -457,7 +481,16 @@ export interface CancellableResult {
 // Sub-context interfaces
 // ============================================================================
 
+export interface GameLaunchOptions {
+  /** Project-relative executable path. Defaults to the project's Run setting. */
+  entrypoint?: string;
+}
+
+export type GameLaunchStatus = "launched" | "cancelled" | "already_running";
+
 export interface EditorCtx {
+  /** Launch the active project in debug mode using the editor's Run flow. */
+  runGame(options?: GameLaunchOptions): Promise<GameLaunchStatus>;
   /** The running editor's version (e.g. "1.0.0") — same value the updater checks. */
   version(): string;
   activeMapId(): number | null;
@@ -512,13 +545,55 @@ export interface EditorCtx {
   requestRedraw?(): void;
   /** Set a transient status bar message for this mod. Pass null to clear. Auto-cleared on mod unload. */
   setStatusBarText?(text: string | null): void;
-  /** IDs of recently opened maps, most-recent first. */
+  /** IDs of open maps in tab order. */
   recentMaps?(): number[];
-  /** Game title from System.rxdata, or null if not loaded. */
+  /** Name of the project folder, or null when no project is open. */
   projectName?(): string | null;
+  /** Whether the project's detected game integration is a La Base de Sky build. */
+  isLbdsProject?(): Promise<boolean>;
 }
 
+export interface NeighborConnection {
+  neighborMapId: number;
+  side: "north" | "east" | "south" | "west";
+  /** Offset along the edge in tiles. */
+  offset: number;
+  /** Preview depth in tiles. Use -1 for the full neighbor. */
+  depth?: number;
+}
+
+export interface ReferenceTransform {
+  name: string;
+  visible: boolean;
+  x: number;
+  y: number;
+  scale: number;
+  scaleY?: number;
+  rotation?: number;
+  flipH?: boolean;
+  flipV?: boolean;
+  opacity: number;
+}
+
+export interface PublicReferenceLayer extends ReferenceTransform {
+  id: string;
+  placement: "below" | "above" | `native:${number}` | `extended:${number}`;
+}
+
+export type ReferencePatch = Partial<ReferenceTransform & Pick<PublicReferenceLayer, "placement">>;
+
 export interface MapCtx {
+  /** List saved connections oriented from this map. */
+  getNeighbors?(mapId: number): Promise<NeighborConnection[]>;
+  /** Add or replace the connection to neighborMapId. */
+  setNeighbor?(mapId: number, connection: NeighborConnection): Promise<void>;
+  removeNeighbor?(mapId: number, neighborMapId: number): Promise<void>;
+  getReferences?(mapId: number): Promise<PublicReferenceLayer[]>;
+  /** Import a project-relative PNG, JPEG or WebP. */
+  addReference?(mapId: number, source: string): Promise<PublicReferenceLayer>;
+  /** Update a reference transform. Positions are pixels, scale and opacity are percentages. */
+  updateReference?(mapId: number, referenceId: string, patch: ReferencePatch): Promise<void>;
+  removeReference?(mapId: number, referenceId: string): Promise<void>;
   info(mapId: number): PublicMapInfo | null;
   layers(mapId: number): PublicLayerInfo[];
   readTile(mapId: number, layer: number, x: number, y: number): number;
@@ -529,7 +604,7 @@ export interface MapCtx {
   selection(mapId: number): PublicSelection;
   /** Read full tile data including per-tile properties (rotation, flip, opacity, etc.). */
   readTileData(mapId: number, layer: number, x: number, y: number): PublicTileData | null;
-  /** Write full tile data with per-tile properties. Only effective on extended layers (3+). */
+  /** Write full tile data with per-tile properties on an extended layer from layers(). */
   writeTileData(mapId: number, layer: number, x: number, y: number, data: PublicTileData, label?: string): void;
   /** Get actual tiles within the current selection. Returns null if no selection. */
   selectionTiles(mapId: number): Array<{ x: number; y: number; tileId: number; layerIndex: number }> | null;
@@ -925,26 +1000,62 @@ export interface TilesetGlyphStyle {
   strokeWidth: number;
 }
 
+/** How a shadow is cast — the settings of the editor's shadow popup. */
+export interface PublicShadowConfig {
+  /** Compass angle the shadow points to, 0..360: 0 = up, 90 = right, 180 = down, 270 = left. */
+  direction: number;
+  /** Length as a multiple of the source's height, 0..2. 0 = flat slab under the source. */
+  height: number;
+  /** Silhouette tint, `"#rrggbb"`. */
+  tintColor: string;
+  /** Darkness baked into the shadow image, 0..255. The layer opacity (`setOpacity`) applies on top. */
+  shadowOpacity: number;
+  /** Position nudge in tiles, -10..10. */
+  offsetX: number;
+  offsetY: number;
+  /** Also cast a second shadow from the source's top edge, merged with the first. */
+  threeDShadow: boolean;
+  /** Position nudge of the second shadow in tiles, -10..10. */
+  secondOffsetX: number;
+  secondOffsetY: number;
+}
+
 export interface ShadowCtx {
   list(mapId: number): { id: number; name: string; visible: boolean }[];
   setVisible(mapId: number, shadowId: number, visible: boolean): void;
   /** Get shadow details including opacity. */
   info(mapId: number, shadowId: number): { id: number; name: string; visible: boolean; opacity: number } | null;
-  /** Create a new shadow layer. Returns the new shadow's id and name. */
-  create(mapId: number, name?: string): { id: number; name: string };
+  /** Create an empty shadow layer (no source tiles). Returns the new shadow's id and name. */
+  create(mapId: number, name?: string, config?: Partial<PublicShadowConfig>): { id: number; name: string };
   /** Delete a shadow layer by id. */
   delete(mapId: number, shadowId: number): void;
 
   /** Set opacity (0-255) for a shadow layer. */
   setOpacity?(mapId: number, shadowId: number, opacity: number): void;
+  /** A copy of the shadow's config, or null when the map or shadow does not exist. */
+  getConfig?(mapId: number, shadowId: number): PublicShadowConfig | null;
   /**
-   * Generate a shadow from an explicit tile list and config.
+   * Merge `patch` into the shadow's config and rebuild its image from its source
+   * tiles. Id, name, visibility and order are kept; one Ctrl+Z reverts it.
+   * Numbers are clamped to their documented range; a wrong type throws.
+   * Resolves false when the map or shadow does not exist.
+   */
+  setConfig?(mapId: number, shadowId: number, patch: Partial<PublicShadowConfig>): Promise<boolean>;
+  /**
+   * Generate a shadow from an explicit tile list, taken as lying on the
+   * map's active layer. `config` fills in
+   * `PublicShadowConfig` defaults (direction 180, height 0.6, black, 89).
    * Returns the new shadow layer id, or null if generation failed.
    */
   generateFromTiles?(
     mapId: number,
     tiles: Array<{ x: number; y: number; tileId: number; tileData?: PublicTileData }>,
-    config?: { blurRadius?: number; offsetX?: number; offsetY?: number; color?: string },
+    config?: Partial<PublicShadowConfig> & {
+      /** @deprecated Ignored; kept so mods written for 1.0.3 still compile. */
+      blurRadius?: number;
+      /** @deprecated Ignored; use `tintColor`. */
+      color?: string;
+    },
   ): Promise<{ shadowId: number } | null>;
 }
 
@@ -1071,6 +1182,8 @@ export interface UiCtx {
   showConfirmDialog(opts: DialogOptions): Promise<boolean>;
   /** Show an input dialog with a text field. Returns the entered string or null if cancelled. */
   showInputDialog(opts: InputDialogOptions): Promise<string | null>;
+  /** Returns the user's decision. The mod handles saving or discarding its changes. */
+  showUnsavedChangesDialog(opts?: UnsavedChangesDialogOptions): Promise<"save" | "discard" | "cancel">;
   /** Show a custom dialog with the editor's standard shell (overlay, draggable header, close button).
    *  The mod provides a render callback that receives the body element. Returns a close function. */
   showCustomDialog(opts: CustomDialogOptions): { close: () => void };
@@ -1091,7 +1204,7 @@ export interface UiCtx {
   /** Register a keyboard shortcut. Key format: "Ctrl+Shift+F". An optional scope
    *  limits it to events whose composed path includes the element; the nearest
    *  matching scope wins. Omitting scope keeps the global behavior. */
-  registerShortcut(key: string, handler: () => void, opts?: { scope?: HTMLElement }): Disposable;
+  registerShortcut(key: string, handler: () => void, opts?: { scope?: HTMLElement; label?: string }): Disposable;
 
   /** Open a native color picker. Returns hex string (e.g. "#ff0000") or null if cancelled. */
   showColorPicker?(opts?: { title?: string; initial?: string }): Promise<string | null>;

@@ -6,7 +6,7 @@ La API de mods sigue [semver](https://semver.org):
 - **Minor** — un lote aditivo grande (toda una superficie `ctx` nueva). Los mods antiguos siguen funcionando sin cambios.
 - **Patch** — cualquier otra adición (un método, un evento o un campo nuevos) más arreglos de comportamiento que los mods puedan observar.
 
-**Cada cambio de la API recibe una versión nueva — patch incluido.** Pon en `manifest.apiVersion` la
+**Cada release con cambios en la API recibe una versión nueva, incluso si es un parche.** Pon en `manifest.apiVersion` la
 versión que introdujo lo más nuevo que usa tu mod, y un editor más antiguo que eso rechazará el mod en
 lugar de ejecutarlo hasta que reviente en un método que no tiene:
 
@@ -22,6 +22,26 @@ Cuando hay un salto de versión major, este archivo recibe una sección con la n
 
 ---
 
+## Sin publicar
+
+- Las API de tiles y pinceles también exponen la saturación absoluta del editor como valores de 201 a 301. Los multiplicadores de 0 a 200 conservan su significado.
+
+## 1.0.4
+
+### Añadido
+
+- `ctx.map` permite consultar, añadir, modificar y eliminar conexiones con vecinos y capas de imagen de referencia.
+- Cambia la colocación de referencias mediante `ctx.map.updateReference()` y escucha `map.neighbors.changed` y `map.references.changed`.
+- **`ctx.shadow.getConfig?()` / `ctx.shadow.setConfig?()`** leen y editan la dirección, altura, tinte, opacidad, desplazamientos y segunda sombra 3D de una sombra (`PublicShadowConfig`). `setConfig` regenera la imagen desde sus tiles de origen en su sitio, en un único paso de deshacer. Ver [api-reference.md](./api-reference.md#configuración-de-sombra).
+- `ctx.editor.runGame()` permite seleccionar el ejecutable en cada llamada.
+- `ctx.ui.registerShortcut` acepta un `label` opcional para la ayuda contextual. Los atajos con ámbito aparecen en su panel o diálogo, incluidos los diálogos y paneles personalizados. La barra principal lista los atajos globales con nombre y refleja las reasignaciones de los atajos de menú.
+
+### Corregido
+
+- **`ctx.shadow.create` / `ctx.shadow.generateFromTiles`** construyen una configuración de sombra real y aceptan un `Partial<PublicShadowConfig>` opcional. Los antiguos campos `blurRadius` y `color` nunca correspondieron al motor de sombras y se ignoran; `offsetX`/`offsetY` ahora van en tiles, recortados a -10..10.
+- `map.layers()`, `map.addLayer()`, la lectura y escritura de tiles y los cambios de capa usan los mismos índices para las capas extendidas.
+- **`ctx.ui.showToast`**. Los toasts de error quedan fijos por defecto. Un valor explícito de `durationMs` tiene prioridad en cualquier nivel. Se añade `showCopyButton` para controlar si se muestra el botón de copiar.
+
 ## 1.0.3
 
 Los mods que apuntan a `1.0.2` siguen funcionando sin tocar nada. Declara
@@ -29,6 +49,7 @@ Los mods que apuntan a `1.0.2` siguen funcionando sin tocar nada. Declara
 
 ### Añadido
 
+- **`ctx.editor.isLbdsProject?()`** detecta integraciones de La Base de Sky desde Maker Studio v1.10.0.
 - **`ctx.ui.popupDocument?(sameWindow?)`**: devuelve el documento donde montar un popup. Los paneles
   pueden sacarse a ventanas propias; con `sameWindow` true es la ventana con la que el usuario
   interactúa, si no, la principal. El código de un panel debe usar `element.ownerDocument` en lugar
@@ -257,6 +278,11 @@ La referencia completa de métodos/tipos está en [api-reference.md](api-referen
 [mod-api.d.ts](../mod-api.d.ts); cada evento del editor está documentado en
 [events-reference.md](events-reference.md). Esta entrada enumera las capacidades esenciales,
 no la superficie exhaustiva.
+
+### Versiones del editor con la API de mods 1.0.0
+
+- **Maker Studio v1.0.0** incorporó `ctx.ui.showUnsavedChangesDialog()` y `CustomDialogOptions.onCloseRequest`.
+- **Maker Studio v1.4.0** incorporó `PublicEventPage.block`, la negación de condiciones y el árbol de condiciones avanzadas. Comprueba `ctx.editor.version()` si tu mod también admite versiones anteriores del editor.
 
 ### Características esenciales
 

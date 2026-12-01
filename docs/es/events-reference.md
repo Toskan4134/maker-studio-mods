@@ -4,9 +4,13 @@ Todos los nombres de evento y formas de payload. Escucha vía `ctx.bus.on(name, 
 
 La fuente de verdad en TypeScript es la interfaz `EventMap` en [`mod-api.d.ts`](../mod-api.d.ts).
 
+Los cambios de conexiones y referencias mediante `ctx.map` guardan sus propios metadatos de proyecto y no emiten eventos de tiles ni de guardado del mapa.
+
 | Evento               | Payload                                                                  | Cancelable |
 |----------------------|---------------------------------------------------------------------------|-------------|
 | `map.loaded`         | `{ mapId, width, height }`                                                | no          |
+| `map.neighbors.changed` | `{ mapId }`, se emite para cada mapa afectado tras guardar (desde 1.0.4) | no |
+| `map.references.changed` | `{ mapId }`, se emite tras guardar, deshacer o rehacer una edición de referencia (desde 1.0.4) | no |
 | `map.unloaded`       | `{ mapId }`                                                               | no          |
 | `map.tile.changed`   | `{ mapId, layer, x, y, oldId, newId }` (solo escrituras de un tile)       | no          |
 | `map.batch.changed`  | `{ mapId, layer, count, label }`                                          | no          |
@@ -35,6 +39,8 @@ La fuente de verdad en TypeScript es la interfaz `EventMap` en [`mod-api.d.ts`](
 | `game.launch`        | `{ gameRoot: string }`                                                    | no          |
 | `keybind.triggered`  | `{ actionId: string }`                                                    | no          |
 
+El valor `saturation` de `brush.changed` sigue la [codificación de saturación guardada](api-reference.md#editor).
+
 ## Cuándo se disparan los eventos
 
 - **`map.loaded`** — después de que los tiles, capas y datos de sombra de un mapa se hayan cargado en memoria y se haya abierto una pestaña. Momento seguro para consultar `ctx.map.info(...)`.
@@ -58,10 +64,10 @@ La fuente de verdad en TypeScript es la interfaz `EventMap` en [`mod-api.d.ts`](
 - **`event.changed`** — se dispara tras cualquier mutación de evento RMXP (crear, borrar, mover, actualizar).
 - **`paste.before`** — se dispara antes de confirmar una operación de pegado. **Cancelable** — devuelve `{ cancel: true, reason: "..." }` para abortar. `tileCount` es el número de tiles en el portapapeles.
 - **`stats.changed`** — se dispara periódicamente (~60s) con capturas de estadísticas del editor actualizadas. `global` contiene estadísticas de por vida, `project` contiene las del proyecto actual (o `null` si no hay proyecto abierto).
-- **`keybind.changed`** — se dispara cuando se cambia un keybind vía el diálogo de ajustes o la API `ctx.keybinds`. `actionId` es la acción afectada, `oldKey` y `newKey` son las cadenas de combo normalizadas (p. ej. `"ctrl+s"`).
+- **`keybind.changed`** — se emite al llamar a `ctx.keybinds.set` sin conflicto y al llamar a `ctx.keybinds.reset`. `actionId` identifica la acción integrada y `oldKey` y `newKey` contienen las combinaciones normalizadas (por ejemplo, `"ctrl+s"`). El diálogo Atajos de teclado aplica las asignaciones sin emitir este evento.
 - **`locale.changed`** — se dispara cuando cambia el idioma activo del editor (View → Language, `ctx.i18n.setLocale`, o un locale aportado por un mod que se registra/desregistra). `locale` es el nuevo código de locale (p. ej. `"en"`, `"es"`, o un código registrado por un mod). `ctx.i18n.onChanged(cb)` es el wrapper de conveniencia.
-- **`game.launch`** — se dispara una vez por cada invocación de Run Game (botón de toolbar, ítem de menú, o el atajo `app.runGame`), justo después de que pasa la verificación de game root — antes de guardar mapas sin guardar y de lanzar el juego. Se dispara sin importar el resultado (lanzado, ya corriendo, prompt de prefijo Proton mostrado/cancelado en Linux, o error de lanzamiento), así que es una señal confiable de "el usuario pidió correr el juego", no de "el juego arrancó".
-- **`keybind.triggered`** — se dispara cuando el dispatcher global de shortcuts resuelve un keydown a un `actionId` nativo y está por ejecutar su handler. Es la **única** forma confiable de que un mod sepa "recién se usó el teclado para X": el dispatcher llama `e.stopImmediatePropagation()` justo después de resolver, y está montado en `window` en fase de captura antes de que cargue cualquier mod — así que un listener de `keydown` propio de un mod, en cualquier target o fase, nunca ve el evento de un shortcut que efectivamente se disparó. **No** cubre shortcuts registrados por mods (`shortcut` de `ctx.menu.registerMenuItem`, `ctx.ui.registerShortcut`) — esos se resuelven por otro camino.
+- **`game.launch`** — se dispara una vez por cada invocación de Run Game (botón de toolbar, ítem de menú, o el atajo `app.runGame`), justo después de que pasa la verificación de game root — antes de guardar mapas sin guardar y de lanzar el juego. Se dispara sin importar el resultado (lanzado, ya corriendo, prompt de prefijo Proton mostrado/cancelado en Linux, o error de lanzamiento), así que es una señal confiable de "el usuario pidió correr el juego", no de "el juego arrancó". Las llamadas a `ctx.editor.runGame()` no emiten este evento.
+- **`keybind.triggered`** — notifica el `actionId` de forma asíncrona cuando el despachador global habitual ejecuta el manejador de una acción integrada. La notificación se emite aunque el estado actual impida completar la acción. Las acciones locales, la pila de Cerrar diálogo, los manejadores prioritarios de Reiniciar aplicación y Alternar DevTools, y los atajos de mods siguen otros recorridos.
 
 ## Handlers cancelables
 

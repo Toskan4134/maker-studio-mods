@@ -33,8 +33,11 @@ Only `./` and `../` relative imports are rewritten. CommonJS mods stay single-fi
 
 ## Show a toast
 
+Toasts dismiss after 8 seconds by default. Error toasts stay visible until dismissed. Set `durationMs: 0` for a persistent toast or set a positive duration in milliseconds for any level. Use `showCopyButton: false` to hide the copy button. It is visible by default.
+
 ```js
 ctx.ui.showToast({ message: "Done!", level: "info" });
+const choice = await ctx.ui.showUnsavedChangesDialog(); // "save", "discard", or "cancel"
 // level: "info" | "warn" | "error"
 
 // Up to two buttons: secondaryAction renders left of action. Clicking either
@@ -88,6 +91,8 @@ const tileId = ctx.map.readTile(mapId, layer, x, y);
 ctx.map.writeTile(mapId, layer, x, y, newTileId, "paint");
 ```
 
+Tile and brush `saturation` fields use the [stored saturation encoding](api-reference.md#editor).
+
 ## Read map info
 
 ```js
@@ -96,6 +101,18 @@ const info = ctx.map.info(mapId);
 
 const layers = ctx.map.layers(mapId);
 // [{ index, name, visible, opacity, kind }]
+```
+
+## Connect maps and import a reference
+
+Mod API 1.0.4.
+
+```js
+await ctx.map.setNeighbor(mapId, { neighborMapId: 8, side: "east", offset: -2 });
+const plan = await ctx.map.addReference(mapId, "Graphics/Plans/Town.png");
+await ctx.map.updateReference(mapId, plan.id, { x: 32, opacity: 60 });
+await ctx.map.updateReference(mapId, plan.id, { placement: "below" });
+ctx.bus.on("map.references.changed", ({ mapId }) => refreshReferences(mapId));
 ```
 
 ## Read tileset data
@@ -126,6 +143,16 @@ ctx.tileset.setGlyphStyle({
   shadowColor: "rgba(0,0,0,0.9)", shadowBlur: 1 / 11, // blur = fraction of cell size, 0 = off
   strokeWidth: 1 / 14,                         // fraction of cell size
 });
+```
+
+## Edit a shadow
+
+```js
+const cfg = ctx.shadow.getConfig(mapId, shadowId);   // null if missing
+await ctx.shadow.setConfig(mapId, shadowId, { direction: 90, height: 1.2, tintColor: "#202040" });
+// config: { direction 0..360, height 0..2, tintColor "#rrggbb", shadowOpacity 0..255,
+//           offsetX/offsetY -10..10 tiles, threeDShadow, secondOffsetX/secondOffsetY }
+// Rebuilds the image from its source tiles, one undo step. Out-of-range clamps, wrong types throw.
 ```
 
 ## Fog / panorama / custom layer groups
@@ -234,7 +261,7 @@ ctx.ui.showCustomDialog({
   render(body) {
     const shortcut = ctx.ui.registerShortcut("Ctrl+Shift+F", () => {
       // fires when the dialog body is in the event's composed path
-    }, { scope: body });
+    }, { scope: body, label: "Find assets" });
     return () => shortcut.dispose();
   },
 });
@@ -429,6 +456,7 @@ const mapId = ctx.editor.activeMapId();
 const layer = ctx.editor.activeLayerIndex();
 const tool = ctx.editor.activeTool();
 const root = ctx.editor.gameRoot();
+const isLbds = (await ctx.editor.isLbdsProject?.()) ?? false; // Maker Studio v1.10.0+
 const maps = ctx.editor.listOpenMaps();
 
 ctx.editor.setTool("brush");
@@ -571,3 +599,7 @@ ctx.theme.register({ id, name, base: "dark", dark: { vars: darkVars } });
 Scoped to `:root[data-ms-theme="<id>"]` (and `[data-theme="dark|light"]` for a variant); pick it in
 **View → Theme**. Style regions with
 `data-ms-part="menubar|toolbar|statusbar|panel-header|dialog|canvas"`.
+
+## Run the game
+
+`await ctx.editor.runGame({ entrypoint: "Game2.exe" })` launches a project-relative executable. Requires Mod API 1.0.4.

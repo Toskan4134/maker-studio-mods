@@ -19,7 +19,7 @@ Common problems and how to fix them.
 
 4. **Entry file matches `main` field**. If `main` is `"index.js"`, the file `index.js` must exist in the mod folder.
 
-5. **Re-open the project** or click **Reload** in Mod Manager. The editor only scans on project open or manual reload.
+5. **Reopen the project** or use **Rescan** in the **Installed** tab to find a new mod folder or a changed mod ID. Use **Reload** on a row to reload a mod that is already listed.
 
 ## Mod shows "error" status
 
@@ -113,9 +113,9 @@ The type definitions live in `src/mod-api/types.ts` in the editor source.
 
 **Symptom**: `ctx.ui.registerShortcut()` (or a menu item's `shortcut`) was called but pressing the keys does nothing.
 
-1. **Check key format** — must be `"Ctrl+Shift+F"`, `"Alt+G"`, etc. Case-sensitive, `+` separated.
+1. Use a `+`-separated combo such as `"Ctrl+Shift+F"` or `"Alt+G"`. Modifier order and letter case are normalized.
 2. **Check for conflicts** — if your key clashes with a built-in or another mod's shortcut, open the editor's **Keyboard Shortcuts** dialog (the "Mods" section lists every mod menu shortcut) and rebind whichever side you want. Avoid the common built-ins like `Ctrl+S` (save) and `Ctrl+Z` (undo).
-3. **Check mod is active** — shortcuts only work while the mod is loaded and enabled.
+3. Make sure the mod is active. If you registered a scope, focus an element inside it. Editable fields take priority. Use a scoped registration for a custom dialog. See [Keyboard shortcuts](api-reference.md#keyboard-shortcuts).
 
 > **Note**: A menu item's `shortcut` (`ctx.menu.registerMenuItem({ shortcut })`) now fires `handler`
 > on its own and is rebindable in the Keyboard Shortcuts dialog. You do **not** need a separate

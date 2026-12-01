@@ -21,7 +21,7 @@ All mod capabilities are reached through it.
 | `editor`     | `EditorCtx`           | Active map / layer / tool state. |
 | `map`        | `MapCtx`              | Read and write tiles, query layers. |
 | `tileset`    | `TilesetCtx`          | Tileset images and tile properties. |
-| `shadow`     | `ShadowCtx`           | Shadow layer queries. |
+| `shadow`     | `ShadowCtx`           | Shadow layers: queries, CRUD and config. |
 | `fog`        | `FogCtx`              | Fog layer queries and config (above-tile graphic layer group). |
 | `panorama`   | `FogCtx`              | Panorama layers — same surface as `fog`, beneath the tiles. |
 | `layerGroups`| `LayerGroupsCtx`      | Custom graphic layer groups with mod-defined priorities. |
@@ -70,12 +70,14 @@ editor.setViewOptions(opts: Partial<{...}>): void
 ```
 
 Read/write access to editor state. `version()` returns the running editor's
-version (e.g. `"1.0.0"`) — the same value the in-app updater compares against;
-handy for gating features behind a `minStudioVersion`. `setTool` accepts both
+version (e.g. `"1.0.0"`), the same value the in-app updater compares against.
+Use it to check for features added during an existing API version. `setTool` accepts both
 built-in ids (`"brush"`, `"eraser"`, ...) and ids of mod-registered tools.
 
 `setBrushSize` changes the active brush size. `setBrushTileProperties` merges
 partial props into the current brush. `setViewport` pans/zooms the active map.
+
+The brush and tile APIs expose the stored `saturation` value. Legacy values 0–200 are relative multipliers, with 100 preserving the source color. The absolute saturation scale encodes 0–100% as `201 + percentage`. Preserve the stored value when copying a tile or brush, and use `editor.version()` before writing absolute values if your mod supports older editors.
 
 ```ts
 editor.theme(): "dark" | "light"
@@ -84,13 +86,15 @@ editor.requestRedraw(): void
 editor.setStatusBarText(text: string | null): void
 editor.recentMaps(): number[]
 editor.projectName(): string | null
+editor.isLbdsProject?(): Promise<boolean>
 ```
 
 `theme()` is a shorthand for `viewOptions().darkMode ? "dark" : "light"`.
 `animationFrame()` returns a coarse counter (~10fps) useful for overlay animation.
 `requestRedraw()` fires a `mod:requestRedraw` DOM event for canvas re-renders.
 `setStatusBarText(text)` sets a transient mod-owned status message (pass `null` to clear). Auto-cleared on mod unload.
-`recentMaps()` returns open map IDs most-recent first. `projectName()` returns the game folder name.
+`recentMaps()` returns the IDs of open map tabs in tab order. `projectName()` returns the game folder name.
+`isLbdsProject?.()` checks whether the project uses a La Base de Sky integration. It resolves to `false` when no LBDS build is detected. It is available from Maker Studio v1.10.0 (Mod API 1.0.3).
 
 ---
 
@@ -126,7 +130,9 @@ pipeline — your changes are undoable like any built-in edit.
 
 `writeTileData` writes full per-tile properties (rotation, flip, opacity, etc.)
 on extended layers. `setSelection` creates or clears a tile selection.
-Layer management operates on extended layers (3+). `createMap` creates a new
+Use the index returned by `layers()` or `addLayer()` for tile reads and writes.
+Extended tile layer indices start at 4 and can have gaps after deletion.
+`createMap` creates a new
 map file and registers it in MapInfos. `deleteMap` removes the map file.
 
 ```ts
@@ -150,6 +156,24 @@ map.createUndoScope(mapId, label): UndoScope
 `createUndoScope` returns a scope object — call `.write()`/`.writeData()` to queue writes, then `.commit()` to apply them as a single undo entry (or `.abort()` to discard).
 
 ---
+
+### Neighbor connections and reference images
+
+These asynchronous methods are available in Mod API 1.0.4. They work on maps in the current project and persist changes immediately.
+
+| Method | Behavior |
+| --- | --- |
+| `getNeighbors(mapId)` | Returns connections oriented from this map as `{ neighborMapId, side, offset, depth? }`. |
+| `setNeighbor(mapId, connection)` | Adds or replaces the connection to that neighbor. The side is north, east, south or west. Offset and depth are in tiles. Use depth `-1` for the full neighbor or omit it to inherit the editor preference. |
+| `removeNeighbor(mapId, neighborMapId)` | Removes the bidirectional connection. |
+| `getReferences(mapId)` | Returns reference IDs, transforms, visibility and placement. |
+| `addReference(mapId, source)` | Imports a project-relative PNG, JPEG or WebP and returns the new reference. |
+| `updateReference(mapId, referenceId, patch)` | Updates `name`, `visible`, `x`, `y`, `scale`, `scaleY`, `rotation`, `flipH`, `flipV` or `opacity`. Positions are pixels, rotation is degrees and scale and opacity are percentages. |
+| `removeReference(mapId, referenceId)` | Removes the layer from the map. |
+
+`patch.placement` also accepts `below`, `above`, `native:0` through `native:2`, or `extended:<id>`. An extended layer uses its saved ID (the public layer index minus 3).
+
+Invalid or overlapping connections and invalid reference updates reject the promise. Reference edits participate in the editor's reference-layer history.
 
 ## `tileset`
 
@@ -692,18 +716,46 @@ Image assets (`largeImage`, `smallImage`) must be uploaded in the [Discord Devel
 shadow.list(mapId): { id, name, visible }[]
 shadow.setVisible(mapId, shadowId, visible): void
 shadow.info(mapId, shadowId): { id, name, visible, opacity } | null
-shadow.create(mapId, name?): { id, name }
+shadow.create(mapId, name?, config?: Partial<PublicShadowConfig>): { id, name }
 shadow.delete(mapId, shadowId): void
 shadow.setOpacity(mapId, shadowId, opacity: number): void
+shadow.getConfig(mapId, shadowId): PublicShadowConfig | null
+shadow.setConfig(mapId, shadowId, patch: Partial<PublicShadowConfig>): Promise<boolean>
 shadow.generateFromTiles(
   mapId,
   tiles: Array<{ x, y, tileId, tileData? }>,
-  config?: { blurRadius?, offsetX?, offsetY?, color? }
+  config?: Partial<PublicShadowConfig>
 ): Promise<{ shadowId: number } | null>
 ```
 
 `setOpacity` sets the opacity (0-255) of an existing shadow layer.
-`generateFromTiles` programmatically generates a shadow image from an explicit tile list and appends it as a new shadow layer. Returns the new shadow id, or `null` if generation failed (e.g. tileset atlas not loaded).
+`generateFromTiles` programmatically generates a shadow image from an explicit tile list and appends it as a new shadow layer. The tiles are taken as lying on the map's active layer, which sets the shadow's draw order and which painted tiles it follows. Returns the new shadow id, or `null` if generation failed (e.g. tileset atlas not loaded).
+
+### Shadow config
+
+`PublicShadowConfig` holds the settings of the editor's shadow popup. Omitted fields take the default.
+
+| Field | Range | Default | Meaning |
+|---|---|---|---|
+| `direction` | 0..360 | `180` | Compass angle the shadow points to: 0 up, 90 right, 180 down, 270 left. Wrapped into range. |
+| `height` | 0..2 | `0.6` | Length as a multiple of the source's height. `0` is a flat slab under the source. |
+| `tintColor` | `"#rrggbb"` | `"#000000"` | Silhouette tint. |
+| `shadowOpacity` | 0..255 | `89` | Darkness baked into the image. The layer opacity from `setOpacity` applies on top. |
+| `offsetX`, `offsetY` | -10..10 | `0` | Position nudge in **tiles**. |
+| `threeDShadow` | boolean | `false` | Also cast a second shadow from the source's top edge. |
+| `secondOffsetX`, `secondOffsetY` | -10..10 | `0` | Position nudge of the second shadow, in tiles. |
+
+`setConfig` merges `patch` into the shadow's config and rebuilds the image from the tiles that cast it,
+keeping its id, name, visibility and position in the layer list. The edit is one undo step and marks the
+map unsaved. Out-of-range numbers are clamped; a non-finite number, a non-boolean `threeDShadow` or a
+`tintColor` that is not `#rrggbb` throws a `TypeError`. It resolves `false` when the map or shadow does not exist.
+A shadow made with `create` has no source tiles, so `setConfig` only stores its config.
+
+```js
+const [first] = ctx.shadow.list(mapId);
+const cfg = ctx.shadow.getConfig(mapId, first.id);
+await ctx.shadow.setConfig(mapId, first.id, { direction: (cfg.direction + 45) % 360, height: 1 });
+```
 
 ---
 
@@ -830,11 +882,15 @@ condition) plus its command list:
 ```ts
 page.list?: PublicEventCommand[]
 page.always_on_bottom: boolean   // Maker Studio: draw the event below every character
+page.block?: boolean
+page.condition.tree?: ConditionNode
 ```
 
 `always_on_bottom` is Maker Studio's mirror of RPG Maker XP's `always_on_top`
 and takes effect in-game only with the MakerStudio plugin installed
 (`always_on_top` wins when both are set).
+
+`block: true` makes the event impassable, including when `through` is set. The optional `switch1_negate`, `switch2_negate`, and `self_switch_negate` condition fields test for OFF. An advanced `condition.tree` uses nested AND/OR groups of switch, variable, and self-switch checks. The root is a group. The tree and the basic conditions must all pass. These fields are available from Maker Studio v1.4.0.
 
 `list` is **always present** on pages returned by `getFull()`, and **optional**
 when you pass pages back to `update()` — omit it to leave that page's existing
@@ -1183,6 +1239,10 @@ behavior; only the user closes panels.
 null if cancelled. `showContextMenu` displays a native context menu at the
 given screen coordinates with labels, actions, separators, and submenus.
 
+`showUnsavedChangesDialog({ title?, message?, saveLabel?, discardLabel? })` resolves to `"save"`, `"discard"`, or `"cancel"`. The mod handles the decision. With `showCustomDialog({ …, onCloseRequest })`, Escape, the close button, and the backdrop call your handler. Use the returned `close()` to close the dialog when ready. Both options are available from Maker Studio v1.0.0.
+
+Toasts dismiss after 8 seconds by default. Error toasts stay visible until dismissed. Set `durationMs: 0` for a persistent toast or set a positive duration in milliseconds for any level. Positive values are clamped to 500–2,147,483,647 ms. Invalid values use the default for the level. Moving the pointer off a timed toast restarts its full countdown. Use `showCopyButton: false` to hide the copy button. It is visible by default.
+
 ### Toast action buttons
 
 ```js
@@ -1385,15 +1445,16 @@ ctx.ui.registerShortcut("Ctrl+Shift+F", () => {
 });
 
 const scope = document.querySelector<HTMLElement>(".my-panel");
-if (scope) ctx.ui.registerShortcut("Ctrl+Shift+F", () => {}, { scope });
+if (scope) ctx.ui.registerShortcut("Ctrl+Shift+F", () => {}, { scope, label: "Find assets" });
 ```
+
+With Mod API 1.0.4, `label` adds the shortcut to contextual Controls. Scoped shortcuts appear on their containing panel or dialog. A custom dialog or contributed panel displays the keyboard button when it has a labeled shortcut. Unscoped labeled shortcuts, including menu shortcuts, appear in the main toolbar’s Controls. Disposing the registration removes its entry.
 
 Register keyboard shortcuts. Key format: `"Ctrl+Shift+F"`, `"Alt+G"`, etc. Omitting the third
 argument keeps the existing global behavior. Set `{ scope: HTMLElement }` to make a shortcut apply
 only when the keyboard event's `composedPath()` contains that element. Among shortcuts for the same
 key, the closest matching scope wins over broader scopes and unscoped shortcuts. Editable fields
-and contenteditable surfaces keep priority for typing and their own keyboard handling. Mod
-shortcuts take priority over built-in shortcuts.
+and contenteditable surfaces keep priority for typing and their own keyboard handling. Scoped shortcuts can run in dialogs, while unscoped shortcuts run in the workspace. Both yield to the app’s Close Dialog, Reset App, and Toggle DevTools handlers. The Keyboard Shortcuts settings list mod menu shortcuts. Direct registrations are discoverable through contextual Controls when labeled.
 
 ### Panels in popout windows
 
@@ -1598,6 +1659,13 @@ Worked example of both mechanisms side by side: [`script-bridge`](../examples/mo
 
 ---
 
+
+### Run the game
+
+`ctx.editor.runGame({ entrypoint?: string })` resolves to `"launched"`, `"cancelled"`, or `"already_running"`. The last status means an existing instance was found and no new one opened. Pass a path relative to the project. Omitting it uses the **Game executable** setting or automatic detection. This uses the editor's Run flow, including its unsaved-maps prompt. The promise rejects if launching fails, no project is open, or another launch request is in progress.
+
+To open two distinct executables from one action, await the first call before making the second. Both instances run from the project root and may share save files.
+
 ## `simulator`
 
 The Game Simulator interprets a useful subset of RMXP. What it cannot run — Script commands
@@ -1686,11 +1754,11 @@ keybinds.onChanged(cb: (actionId, oldKey, newKey) => void): Disposable
 
 Query and modify the editor's keyboard shortcuts. `KeybindInfo` contains `actionId`, `label`, `category`, `key`, `defaultKey`, and `isCustom`.
 
-`set` returns the conflicting action ID if the key is already bound, or `null` on success. The key format uses normalized notation: `"ctrl+s"`, `"ctrl+shift+s"`, `"g"`, etc.
+`set` applies the assignment and returns the first conflicting built-in action ID, or `null` if the key is free. Other assignments keep their keys. Use a combo such as `"ctrl+s"`, `"ctrl+shift+s"`, or `"g"`. Control and Command/Meta normalize to `ctrl`.
 
-`onChanged` subscribes to any keybind change (from the settings dialog or other mods). Returns a `Disposable`.
+`onChanged` returns a `Disposable` subscription to `keybind.changed`. The API emits the event on a conflict-free `set` and on `reset`. Changes through the Keyboard Shortcuts dialog bypass this notification.
 
-Built-in action IDs include: `tool.brush`, `tool.eraser`, `tool.fill`, `tool.rectangle`, `tool.eyedropper`, `tool.select`, `tool.pan`, `view.toggleGrid`, `view.toggleCollision`, `view.toggleDim`, `brush.sizeUp`, `brush.sizeDown`, `brush.rotateCW`, `brush.rotateCCW`, `zoom.in`, `zoom.out`, `layer.select1`–`layer.select9`, `edit.save`, `edit.saveAll`, `edit.saveShadow`, `edit.undo`, `edit.redo`, `edit.selectAll`, `edit.deselect`, `edit.copy`, `edit.paste`, `edit.cut`, `app.runGame`, `dev.toggleDevTools`. Call `ctx.keybinds.list()` for the full set.
+Call `ctx.keybinds.list()` for the full built-in catalog and `ctx.keybinds.get(actionId)` for one action, such as `edit.undo` or `app.closeDialog`. The catalog covers actions across all editor surfaces, including tileset values, event commands, visual routes, scripts, and simulator controls. Mod menu shortcuts and fixed interface controls are outside this API.
 
 ### Lifecycle
 

@@ -6,7 +6,7 @@ The mod API follows [semver](https://semver.org):
 - **Minor** — a large additive batch (a whole new `ctx` surface). Old mods keep working without changes.
 - **Patch** — anything else additive (a new method, event, or field) plus behaviour fixes mods can observe.
 
-**Every API change gets a new version — including patch.** Set `manifest.apiVersion` to the version
+**Releases with API changes get a new version, including patch releases.** Set `manifest.apiVersion` to the version
 that introduced the newest thing your mod uses, and an editor older than that refuses the mod instead
 of running it into a crash on a method it doesn't have:
 
@@ -21,6 +21,24 @@ When a major bump happens, this file gets a section with the new shape and a lin
 
 ---
 
+## 1.0.4
+
+### Added
+
+- `ctx.map` can list, add, update and remove neighbor connections and reference image layers.
+- Tile and brush APIs also expose absolute saturation from the editor as stored values 201–301. Legacy multipliers 0–200 keep their meaning.
+- Set reference placement through `ctx.map.updateReference()` and subscribe to `map.neighbors.changed` and `map.references.changed`.
+- **`ctx.shadow.getConfig?()` / `ctx.shadow.setConfig?()`** read and edit a shadow's direction, height, tint, opacity, offsets and 3D second shadow (`PublicShadowConfig`). `setConfig` rebuilds the image from its source tiles in place as one undo step. See [api-reference.md](./api-reference.md#shadow-config).
+- `ctx.editor.runGame()` supports per-call executable selection.
+- `ctx.ui.registerShortcut` accepts an optional `label` for contextual Controls. Scoped shortcuts appear on their surface, including custom dialogs and contributed panels. The main toolbar lists labeled global shortcuts and reflects menu shortcut overrides.
+
+### Fixed
+
+- **`ctx.shadow.create` / `ctx.shadow.generateFromTiles`** build a real shadow config and take an optional `Partial<PublicShadowConfig>`. The old `blurRadius` and `color` fields never matched the shadow engine and are ignored but still type-check, so existing mods compile unchanged; `offsetX`/`offsetY` are now in tiles, clamped to -10..10.
+- Undo groups and scopes now include tile-data writes and undo changes across all affected layers together. A scope records its history on the map passed to `createUndoScope`.
+- `map.layers()`, `map.addLayer()`, tile reads and writes, and layer changes now agree on extended tile layer indices.
+- **`ctx.ui.showToast`**. Error toasts now stay visible by default. Explicit `durationMs` values override the default for any level. Added `showCopyButton` to control whether the copy button is visible.
+
 ## 1.0.3
 
 Mods targeting `1.0.2` keep working untouched. Declare `"apiVersion": "1.0.3"` only
@@ -28,6 +46,7 @@ if you use something from this section.
 
 ### Added
 
+- **`ctx.editor.isLbdsProject?()`** detects La Base de Sky integrations starting in Maker Studio v1.10.0.
 - **`ctx.ui.popupDocument?(sameWindow?)`**: returns the document a popup should mount into. Panels
   can be popped out into their own windows; with `sameWindow` true it is the window the user is
   interacting with, otherwise the main window. Panel code should use `element.ownerDocument` instead
@@ -240,6 +259,11 @@ The full method/type reference lives in [api-reference.md](./api-reference.md) a
 [mod-api.d.ts](./mod-api.d.ts); every editor event is documented in
 [events-reference.md](./events-reference.md). This entry lists the essential
 capabilities, not the exhaustive surface.
+
+### Editor releases using Mod API 1.0.0
+
+- **Maker Studio v1.0.0** introduced `ctx.ui.showUnsavedChangesDialog()` and `CustomDialogOptions.onCloseRequest`.
+- **Maker Studio v1.4.0** added `PublicEventPage.block`, the condition negation fields, and the advanced condition tree. Check `ctx.editor.version()` if your mod also supports earlier editor versions.
 
 ### Essential features
 
