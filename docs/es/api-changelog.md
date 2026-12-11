@@ -26,6 +26,20 @@ Cuando hay un salto de versión major, este archivo recibe una sección con la n
 
 - Las API de tiles y pinceles también exponen la saturación absoluta del editor como valores de 201 a 301. Los multiplicadores de 0 a 200 conservan su significado.
 
+## 1.0.5
+
+Sale con Maker Studio v1.12.0. Los mods que apuntan a `1.0.4` siguen funcionando sin cambios.
+Declara `"apiVersion": "1.0.5"` solo si usas algo de esta sección.
+
+### Añadido
+
+- **`ctx.fs.readProjectFileBytes()` / `ctx.fs.writeProjectFileBytes()`** leen y escriben bytes en el
+  proyecto, como imágenes o audio. Permisos `fs.project` y `fs.write.project`.
+- **`ctx.fs.removeProjectFile()` / `ctx.fs.removeProjectDir(relPath, { recursive? })`** borran archivos y
+  carpetas del proyecto (`fs.write.project`). La raíz del proyecto y las carpetas de primer nivel se rechazan.
+  Ver [api-reference.md](./api-reference.md#fs).
+- **`ctx.plugins.refresh()`** vuelve a leer `Plugins/` después de que un mod instale o elimine un plugin.
+
 ## 1.0.4
 
 ### Añadido

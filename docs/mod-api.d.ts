@@ -1390,6 +1390,26 @@ export interface FsCtx {
   readProjectFile(relPath: string): Promise<string>;
   /** Write a project file. Permission: fs.write.project. */
   writeProjectFile(relPath: string, content: string): Promise<void>;
+  /** Read a project file as raw bytes (images, audio). Permission: fs.project. Added in API 1.0.5. */
+  readProjectFileBytes(relPath: string): Promise<Uint8Array>;
+  /**
+   * Write raw bytes to a project file (images, audio), replacing it atomically.
+   * The parent directory must exist: create it with `projectMkdir` first.
+   * Permission: fs.write.project. Added in API 1.0.5.
+   */
+  writeProjectFileBytes(relPath: string, data: Uint8Array): Promise<void>;
+  /**
+   * Delete a project file. Rejects directories and missing files.
+   * Permission: fs.write.project. Added in API 1.0.5.
+   */
+  removeProjectFile(relPath: string): Promise<void>;
+  /**
+   * Delete a project directory. Without `recursive: true` it only deletes an
+   * empty directory. Refuses the project root and its top-level folders
+   * (`Data`, `Graphics`, `Plugins`…); delete what is inside them instead.
+   * Permission: fs.write.project. Added in API 1.0.5.
+   */
+  removeProjectDir(relPath: string, opts?: { recursive?: boolean }): Promise<void>;
   /** Check if a file or directory exists in mod folder. */
   exists(relPath: string): Promise<boolean>;
   /** List directory contents in mod folder. Returns entry names. */
@@ -1863,6 +1883,13 @@ export interface PluginsCtx {
   get(name: string): InstalledPluginInfo | null;
   /** True if a plugin with this name is installed. */
   isInstalled(name: string): boolean;
+  /**
+   * Re-scan `Plugins/` and update what `available`/`list`/`get`/`isInstalled`
+   * return. The list is otherwise read once when mods load, so call this after
+   * installing or removing a plugin. Does not re-check mods' plugin
+   * dependencies. Added in API 1.0.5.
+   */
+  refresh(): Promise<void>;
 }
 
 // ============================================================================
