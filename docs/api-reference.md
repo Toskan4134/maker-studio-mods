@@ -1143,19 +1143,28 @@ The optional `icon` is rendered in the same style as built-in menu items.
 It accepts any of three forms, resolved in order:
 
 1. **A built-in icon name** (kebab-case) — renders the matching editor icon in
-   the same family as native menu items. Common names: `database`, `code`,
-   `save`, `save-all`, `grid`, `layers`, `undo`, `redo`, `cut`, `copy`,
-   `paste`, `import`, `export`, `download`, `zoom-in`, `zoom-out`,
-   `select-all`, `collision`, `events`, `dim`, `lock`, `unlock`, `info`,
-   `mods`, `keyboard`, `terminal`, `run`, `plus`, `settings`, `edit`,
-   `trash`, `switch`, `versions`, `x`, `warning`, `star`, `refresh`,
-   `eye`, `eye-off`, `chevron-up`, `chevron-down`, `chevron-left`,
-   `chevron-right`, `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`,
-   `pause`, `stop`, `step`, `camera`, `video`, `clock`, `language`. (Aliases exist, e.g. `recent` /
-   `history`, `new` / `file-plus`, `scripts` / `code`, `dark-mode` / `moon`,
-   `add` / `plus`, `gear` / `cog` / `settings`, `pencil` / `rename` / `edit`,
-   `delete` / `remove` / `trash`, `swap` / `repeat` / `switch`,
-   `git-branch` / `branch` / `versions`, `globe` / `translate` / `language`.)
+   the same family as native menu items. Every editor icon has a name; names
+   joined by `/` are aliases of the same icon:
+
+   `folder-open`, `folder`, `history` / `recent`, `file-plus` / `new`, `save`, `save-all`, `import`,
+   `export`, `download`, `undo`, `redo`, `cut`, `copy`, `paste`, `layers`, `select-all`, `deselect`,
+   `shadow`, `panels`, `grid`, `collision`, `maker-studio` / `ms-indicators`, `events`, `dim`,
+   `zoom-in`, `zoom-out`, `zoom-reset`, `layout`, `moon` / `dark-mode`, `sun`, `palette` / `theme`,
+   `language` / `globe` / `translate`, `move` / `resize`, `tileset`, `versions`,
+   `git-branch` / `branch`, `plus` / `add`, `settings` / `gear` / `cog`, `edit` / `pencil` / `rename`,
+   `trash` / `trash-2` / `delete` / `remove`, `switch` / `swap` / `repeat`, `brush`, `eraser`, `fill`,
+   `rectangle`, `ellipse`, `line`, `eyedropper`, `select`, `hand` / `pan`, `rotate-cw`, `rotate-ccw`,
+   `flip-h`, `flip-v`, `database`, `code` / `scripts`, `keyboard`, `terminal` / `dev`,
+   `stats` / `chart`, `info` / `about`, `mods` / `package`, `puzzle`, `run` / `play`, `lock`, `unlock`,
+   `power` / `reset-app`, `check`, `chevron-right`, `x` / `close`, `warning` / `alert`, `star`,
+   `star-filled` / `favourite` / `favorite`, `refresh` / `restart`, `chevron-left`, `chevron-down`,
+   `chevron-up`, `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `eye` / `visible`,
+   `eye-off` / `hidden`, `pause`, `step` / `step-forward`, `camera`, `video`, `clock` / `timer`, `stop`,
+   `circle`, `circle-filled` / `dot`, `arrow-up-left`, `arrow-up-right`, `arrow-down-left`,
+   `arrow-down-right`, `badge`, `book`, `code-slash`, `crosshair`, `fog`, `panorama`, `neighbor-maps`,
+   `magic-eraser`, `wand`, `jump`, `replace`, `magnifier`, `maximize`, `grip-vertical`, `overflow`,
+   `heart`, `home`, `music`, `pin`, `store`, `window-title`, `window-minimize`, `window-maximize`,
+   `window-restore`, `discord-brand`, `github-brand`, `kofi-brand`, `x-brand`, `vscode-brand`.
 2. **Raw inline SVG markup** — any string containing a `<` is rendered as-is.
 3. **A single unicode glyph** — anything else (e.g. `"📊"`).
 

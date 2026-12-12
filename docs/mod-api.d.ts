@@ -272,8 +272,8 @@ export interface MenuItemDef {
   isChecked?: () => boolean;
   /**
    * Optional icon, rendered in the same style as built-in menu items.
-   * Accepts a built-in icon name (e.g. "database", "code", "save", "grid",
-   * "plus", "settings", "edit", "trash", "switch", "versions"),
+   * Accepts a built-in icon name (every editor icon has one, e.g. "database",
+   * "magnifier", "store"; full list in api-reference.md),
    * raw inline SVG markup, or a single unicode glyph.
    */
   icon?: string;

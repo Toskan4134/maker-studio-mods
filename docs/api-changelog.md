@@ -34,6 +34,10 @@ Ships with Maker Studio v1.12.0. Mods targeting `1.0.4` keep working untouched. 
   folders in the project (`fs.write.project`). The project root and top-level folders are refused.
   See [api-reference.md](./api-reference.md#fs).
 - **`ctx.plugins.refresh()`** re-scans `Plugins/` after a mod installs or removes a plugin.
+- **Every editor icon has a menu `icon` name**, adding `magnifier`, `home`, `store`, `book`, `music`,
+  `pin`, `heart`, `wand`, `code-slash`, the brand marks (`github-brand`, `discord-brand`,
+  `kofi-brand`, `x-brand`, `vscode-brand`) and more. Full list in [api-reference.md](./api-reference.md). `run` and `play` still
+  work and now point at the same icon.
 
 ## 1.0.4
 
