@@ -450,7 +450,12 @@ plugins.available(): boolean               // false on v16/BES (no Plugins/ dir)
 plugins.list(): InstalledPluginInfo[]       // empty when not available
 plugins.get(name: string): InstalledPluginInfo | null
 plugins.isInstalled(name: string): boolean
+await plugins.refresh(): Promise<void>      // 1.0.5+: re-scan Plugins/
 ```
+
+The list is read once when mods load. After your mod installs or removes a
+plugin, call `await ctx.plugins.refresh()` so the queries see the change. It
+does not re-check other mods' plugin dependencies.
 
 ```ts
 interface InstalledPluginInfo {
@@ -1884,6 +1889,12 @@ await ctx.fs.writeProjectFile("Data/custom.json", content);
 const projExists = await ctx.fs.projectExists("Graphics/Tilesets/my_tile.png");
 const projEntries = await ctx.fs.listProjectDir("Graphics/Tilesets/");
 await ctx.fs.projectMkdir("Graphics/Custom");
+
+// Binary files and deletes in the project (1.0.5+)
+const png = await ctx.fs.readProjectFileBytes("Graphics/Pictures/logo.png");
+await ctx.fs.writeProjectFileBytes("Graphics/Custom/logo.png", png);
+await ctx.fs.removeProjectFile("Graphics/Custom/old.png");
+await ctx.fs.removeProjectDir("Graphics/Custom/cache", { recursive: true });
 ```
 
 Paths are normalized — absolute paths and `..` traversal raise
@@ -1892,6 +1903,17 @@ Paths are normalized — absolute paths and `..` traversal raise
 `exists`/`listDir`/`mkdir` operate in the mod folder. `projectExists`/
 `listProjectDir`/`projectMkdir` operate in the project (game) folder and
 require `fs.project` or `fs.write.project` permissions.
+
+Since 1.0.5:
+
+- `readProjectFileBytes` (`fs.project`) and `writeProjectFileBytes` (`fs.write.project`) read and
+  write raw bytes, such as images or audio. The write replaces the file atomically but does not create
+  the parent folder: call `projectMkdir` first.
+- `removeProjectFile` (`fs.write.project`) deletes one file. It rejects folders and missing files.
+- `removeProjectDir(relPath, { recursive? })` (`fs.write.project`) deletes a folder. Without
+  `recursive: true` the folder must be empty. It always refuses the project root and top-level
+  folders such as `Data`, `Graphics` or `Plugins`: delete what is inside them instead.
+- Bytes cross to the backend as a JSON array, so very large files (tens of MB) are slow to write.
 
 ---
 

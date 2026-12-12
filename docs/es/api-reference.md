@@ -446,7 +446,12 @@ plugins.available(): boolean               // false en v16/BES (sin dir Plugins/
 plugins.list(): InstalledPluginInfo[]       // vacío cuando no available
 plugins.get(name: string): InstalledPluginInfo | null
 plugins.isInstalled(name: string): boolean
+await plugins.refresh(): Promise<void>      // 1.0.5+: vuelve a leer Plugins/
 ```
+
+La lista se lee una vez, al cargar los mods. Si tu mod instala o elimina un
+plugin, llama a `await ctx.plugins.refresh()` para que las consultas vean el
+cambio. No vuelve a comprobar las dependencias de plugins de otros mods.
 
 ```ts
 interface InstalledPluginInfo {
@@ -1873,6 +1878,12 @@ await ctx.fs.writeProjectFile("Data/custom.json", content);
 const projExists = await ctx.fs.projectExists("Graphics/Tilesets/my_tile.png");
 const projEntries = await ctx.fs.listProjectDir("Graphics/Tilesets/");
 await ctx.fs.projectMkdir("Graphics/Custom");
+
+// Archivos binarios y borrado en el proyecto (1.0.5+)
+const png = await ctx.fs.readProjectFileBytes("Graphics/Pictures/logo.png");
+await ctx.fs.writeProjectFileBytes("Graphics/Custom/logo.png", png);
+await ctx.fs.removeProjectFile("Graphics/Custom/old.png");
+await ctx.fs.removeProjectDir("Graphics/Custom/cache", { recursive: true });
 ```
 
 Las rutas se normalizan — las rutas absolutas y el recorrido con `..` lanzan
@@ -1881,6 +1892,18 @@ Las rutas se normalizan — las rutas absolutas y el recorrido con `..` lanzan
 `exists`/`listDir`/`mkdir` operan en la carpeta del mod. `projectExists`/
 `listProjectDir`/`projectMkdir` operan en la carpeta del proyecto (del juego) y
 requieren permisos `fs.project` o `fs.write.project`.
+
+Desde la 1.0.5:
+
+- `readProjectFileBytes` (`fs.project`) y `writeProjectFileBytes` (`fs.write.project`) leen y
+  escriben bytes, como imágenes o audio. La escritura reemplaza el archivo de forma atómica, pero no
+  crea la carpeta: llama antes a `projectMkdir`.
+- `removeProjectFile` (`fs.write.project`) borra un archivo. Rechaza carpetas y archivos que no existen.
+- `removeProjectDir(relPath, { recursive? })` (`fs.write.project`) borra una carpeta. Sin
+  `recursive: true`, la carpeta tiene que estar vacía. Nunca borra la raíz del proyecto ni las
+  carpetas de primer nivel, como `Data`, `Graphics` o `Plugins`: borra lo que hay dentro.
+- Los bytes pasan al backend como un array JSON, así que los archivos muy grandes (decenas de MB)
+  tardan en escribirse.
 
 ---
 
