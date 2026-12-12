@@ -1,0 +1,39 @@
+name: Tag Mod API version
+
+# The docs site lists one version per vX.Y.Z tag, so a merged version without its tag never appears there.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/api-changelog.md"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Tag the newest changelog version
+        run: |
+          version="$(grep -m1 -oE '^## v?[0-9]+\.[0-9]+\.[0-9]+' docs/api-changelog.md | tr -d '#v ')"
+          if [ -z "$version" ]; then
+            echo "::error::No '## X.Y.Z' heading in docs/api-changelog.md"
+            exit 1
+          fi
+          tag="v$version"
+          if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+            echo "$tag already exists"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$tag" -m "Mod API $version"
+          git push origin "$tag"
+          echo "Created $tag"
