@@ -331,6 +331,11 @@ await ctx.fs.writeModFile("output.txt", "hello");
 // Read/write within the game project
 const rxdata = await ctx.fs.readProjectFile("Data/Map001.rxdata");
 await ctx.fs.writeProjectFile("exports/map.txt", content);
+
+// Bytes and deletes in the project (1.0.5+)
+await ctx.fs.writeProjectFileBytes("Graphics/Custom/a.png", bytes); // projectMkdir first
+await ctx.fs.removeProjectFile("Graphics/Custom/a.png");
+await ctx.fs.removeProjectDir("Graphics/Custom", { recursive: true }); // not top-level folders
 ```
 
 ## Persistent storage
@@ -532,6 +537,7 @@ ctx.plugins.list();                      // [{ name, version, essentials, link, 
                                          //    requires, exact, optional, conflicts }]
 ctx.plugins.isInstalled("Following Pokemon EX");
 ctx.plugins.get("Following Pokemon EX"); // InstalledPluginInfo | null
+await ctx.plugins.refresh();             // 1.0.5+: after installing/removing a plugin
 ```
 
 For *hard* dependencies that should block your mod from loading, use the

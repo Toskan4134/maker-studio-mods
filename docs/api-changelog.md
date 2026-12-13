@@ -21,6 +21,24 @@ When a major bump happens, this file gets a section with the new shape and a lin
 
 ---
 
+## 1.0.5
+
+Ships with Maker Studio v1.12.0. Mods targeting `1.0.4` keep working untouched. Declare
+`"apiVersion": "1.0.5"` only if you use something from this section.
+
+### Added
+
+- **`ctx.fs.readProjectFileBytes()` / `ctx.fs.writeProjectFileBytes()`** read and write raw bytes in the
+  project, such as images or audio. Permissions `fs.project` and `fs.write.project`.
+- **`ctx.fs.removeProjectFile()` / `ctx.fs.removeProjectDir(relPath, { recursive? })`** delete files and
+  folders in the project (`fs.write.project`). The project root and top-level folders are refused.
+  See [api-reference.md](./api-reference.md#fs).
+- **`ctx.plugins.refresh()`** re-scans `Plugins/` after a mod installs or removes a plugin.
+- **Every editor icon has a menu `icon` name**, adding `magnifier`, `home`, `store`, `book`, `music`,
+  `pin`, `heart`, `wand`, `code-slash`, `users`, `repeat-all`, `repeat-one`, the brand marks (`github-brand`, `discord-brand`,
+  `kofi-brand`, `x-brand`, `vscode-brand`) and more. Full list in [api-reference.md](./api-reference.md). `run` and `play` still
+  work and now point at the same icon.
+
 ## 1.0.4
 
 ### Added

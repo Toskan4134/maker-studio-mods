@@ -450,7 +450,12 @@ plugins.available(): boolean               // false on v16/BES (no Plugins/ dir)
 plugins.list(): InstalledPluginInfo[]       // empty when not available
 plugins.get(name: string): InstalledPluginInfo | null
 plugins.isInstalled(name: string): boolean
+await plugins.refresh(): Promise<void>      // 1.0.5+: re-scan Plugins/
 ```
+
+The list is read once when mods load. After your mod installs or removes a
+plugin, call `await ctx.plugins.refresh()` so the queries see the change. It
+does not re-check other mods' plugin dependencies.
 
 ```ts
 interface InstalledPluginInfo {
@@ -1138,19 +1143,29 @@ The optional `icon` is rendered in the same style as built-in menu items.
 It accepts any of three forms, resolved in order:
 
 1. **A built-in icon name** (kebab-case) — renders the matching editor icon in
-   the same family as native menu items. Common names: `database`, `code`,
-   `save`, `save-all`, `grid`, `layers`, `undo`, `redo`, `cut`, `copy`,
-   `paste`, `import`, `export`, `download`, `zoom-in`, `zoom-out`,
-   `select-all`, `collision`, `events`, `dim`, `lock`, `unlock`, `info`,
-   `mods`, `keyboard`, `terminal`, `run`, `plus`, `settings`, `edit`,
-   `trash`, `switch`, `versions`, `x`, `warning`, `star`, `refresh`,
-   `eye`, `eye-off`, `chevron-up`, `chevron-down`, `chevron-left`,
-   `chevron-right`, `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`,
-   `pause`, `stop`, `step`, `camera`, `video`, `clock`, `language`. (Aliases exist, e.g. `recent` /
-   `history`, `new` / `file-plus`, `scripts` / `code`, `dark-mode` / `moon`,
-   `add` / `plus`, `gear` / `cog` / `settings`, `pencil` / `rename` / `edit`,
-   `delete` / `remove` / `trash`, `swap` / `repeat` / `switch`,
-   `git-branch` / `branch` / `versions`, `globe` / `translate` / `language`.)
+   the same family as native menu items. Every editor icon has a name; names
+   joined by `/` are aliases of the same icon:
+
+   `folder-open`, `folder`, `history` / `recent`, `file-plus` / `new`, `save`, `save-all`, `import`,
+   `export`, `download`, `undo`, `redo`, `cut`, `copy`, `paste`, `layers`, `select-all`, `deselect`,
+   `shadow`, `panels`, `grid`, `collision`, `maker-studio` / `ms-indicators`, `events`, `dim`,
+   `zoom-in`, `zoom-out`, `zoom-reset`, `layout`, `moon` / `dark-mode`, `sun`, `palette` / `theme`,
+   `language` / `globe` / `translate`, `move` / `resize`, `tileset`, `versions`,
+   `git-branch` / `branch`, `plus` / `add`, `settings` / `gear` / `cog`, `edit` / `pencil` / `rename`,
+   `trash` / `trash-2` / `delete` / `remove`, `switch` / `swap` / `repeat`, `brush`, `eraser`, `fill`,
+   `rectangle`, `ellipse`, `line`, `eyedropper`, `select`, `hand` / `pan`, `rotate-cw`, `rotate-ccw`,
+   `flip-h`, `flip-v`, `database`, `code` / `scripts`, `keyboard`, `terminal` / `dev`,
+   `stats` / `chart`, `info` / `about`, `mods` / `package`, `puzzle`, `run` / `play`, `lock`, `unlock`,
+   `power` / `reset-app`, `check`, `chevron-right`, `x` / `close`, `warning` / `alert`, `star`,
+   `star-filled` / `favourite` / `favorite`, `refresh` / `restart`, `chevron-left`, `chevron-down`,
+   `chevron-up`, `arrow-up`, `arrow-down`, `arrow-left`, `arrow-right`, `eye` / `visible`,
+   `eye-off` / `hidden`, `pause`, `step` / `step-forward`, `camera`, `video`, `clock` / `timer`, `stop`,
+   `circle`, `circle-filled` / `dot`, `arrow-up-left`, `arrow-up-right`, `arrow-down-left`,
+   `arrow-down-right`, `badge`, `book`, `code-slash`, `crosshair`, `fog`, `panorama`, `neighbor-maps`,
+   `magic-eraser`, `wand`, `jump`, `replace`, `magnifier`, `maximize`, `grip-vertical`, `overflow`,
+   `heart`, `home`, `music`, `pin`, `store`, `window-title`, `window-minimize`, `window-maximize`,
+   `window-restore`, `discord-brand`, `github-brand`, `kofi-brand`, `x-brand`, `vscode-brand`, `users`,
+   `repeat-all`, `repeat-one`.
 2. **Raw inline SVG markup** — any string containing a `<` is rendered as-is.
 3. **A single unicode glyph** — anything else (e.g. `"📊"`).
 
@@ -1884,6 +1899,12 @@ await ctx.fs.writeProjectFile("Data/custom.json", content);
 const projExists = await ctx.fs.projectExists("Graphics/Tilesets/my_tile.png");
 const projEntries = await ctx.fs.listProjectDir("Graphics/Tilesets/");
 await ctx.fs.projectMkdir("Graphics/Custom");
+
+// Binary files and deletes in the project (1.0.5+)
+const png = await ctx.fs.readProjectFileBytes("Graphics/Pictures/logo.png");
+await ctx.fs.writeProjectFileBytes("Graphics/Custom/logo.png", png);
+await ctx.fs.removeProjectFile("Graphics/Custom/old.png");
+await ctx.fs.removeProjectDir("Graphics/Custom/cache", { recursive: true });
 ```
 
 Paths are normalized — absolute paths and `..` traversal raise
@@ -1892,6 +1913,17 @@ Paths are normalized — absolute paths and `..` traversal raise
 `exists`/`listDir`/`mkdir` operate in the mod folder. `projectExists`/
 `listProjectDir`/`projectMkdir` operate in the project (game) folder and
 require `fs.project` or `fs.write.project` permissions.
+
+Since 1.0.5:
+
+- `readProjectFileBytes` (`fs.project`) and `writeProjectFileBytes` (`fs.write.project`) read and
+  write raw bytes, such as images or audio. The write replaces the file atomically but does not create
+  the parent folder: call `projectMkdir` first.
+- `removeProjectFile` (`fs.write.project`) deletes one file. It rejects folders and missing files.
+- `removeProjectDir(relPath, { recursive? })` (`fs.write.project`) deletes a folder. Without
+  `recursive: true` the folder must be empty. It always refuses the project root and top-level
+  folders such as `Data`, `Graphics` or `Plugins`: delete what is inside them instead.
+- Bytes cross to the backend as a JSON array, so very large files (tens of MB) are slow to write.
 
 ---
 

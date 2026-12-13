@@ -332,6 +332,11 @@ await ctx.fs.writeModFile("output.txt", "hello");
 // Leer/escribir dentro del proyecto de juego
 const rxdata = await ctx.fs.readProjectFile("Data/Map001.rxdata");
 await ctx.fs.writeProjectFile("exports/map.txt", content);
+
+// Bytes y borrado en el proyecto (1.0.5+)
+await ctx.fs.writeProjectFileBytes("Graphics/Custom/a.png", bytes); // antes, projectMkdir
+await ctx.fs.removeProjectFile("Graphics/Custom/a.png");
+await ctx.fs.removeProjectDir("Graphics/Custom", { recursive: true }); // no carpetas de primer nivel
 ```
 
 ## Almacenamiento persistente
@@ -530,6 +535,7 @@ ctx.plugins.list();                      // [{ name, version, essentials, link, 
                                          //    requires, exact, optional, conflicts }]
 ctx.plugins.isInstalled("Following Pokemon EX");
 ctx.plugins.get("Following Pokemon EX"); // InstalledPluginInfo | null
+await ctx.plugins.refresh();             // 1.0.5+: tras instalar/eliminar un plugin
 ```
 
 Para dependencias *duras* que deban impedir que tu mod cargue, usa el array `requires` del manifest de abajo en su lugar.
