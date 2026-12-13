@@ -222,6 +222,8 @@ verbatim to `@terrain_tags` / `@priorities` (Table1, i16, no clamp) when the use
 paints that value. Built-in ids are **0–17** for terrain tags (the Pokemon
 Essentials defaults) and **0–5** for priorities (0 = ground, 1–5 = tiles
 overhead), so use **18+** / **6+** for custom entries to avoid clobbering them.
+The dropdown lists only the built-ins, named ids and ids a tileset uses, so a
+high id such as `666` adds one entry; the unnamed ids in between are not shown.
 Duplicate ids are ignored (first registration wins). Both return a `Disposable`
 and are auto-removed when the mod unloads.
 
