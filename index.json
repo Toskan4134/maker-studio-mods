@@ -1,7 +1,7 @@
 {
   "$schema": "./schema/index.schema.json",
   "schemaVersion": 2,
-  "updatedAt": "2026-11-26T05:28:10Z",
+  "updatedAt": "2026-12-13T22:55:41Z",
   "mods": [
     {
       "id": "com.toskan4134.image-to-tileset",
@@ -356,6 +356,35 @@
       "permissions": [
         "fs.project",
         "fs.write.project",
+        "ui.toasts"
+      ]
+    },
+    {
+      "id": "com.dpertierra.lbds-plugin-store",
+      "name": "LBDS Plugin Store",
+      "authors": [
+        {
+          "name": "DPertierra",
+          "url": "https://github.com/dpertierra"
+        }
+      ],
+      "repo": "dpertierra/msmod-lbds-plugin-store",
+      "version": "1.0.0",
+      "assetName": "com.dpertierra.lbds-plugin-store-1.0.0.zip",
+      "sha256": "53b1f6a4d26ac536da7d4afca0edc52e5dc70cfd26d1a973d2da207c311ee71f",
+      "description": "Instala, actualiza y desinstala plugins, gráficos y audio del catálogo de La Base de Sky en tu proyecto.",
+      "tags": [
+        "lbds",
+        "plugins",
+        "store",
+        "essentials"
+      ],
+      "homepage": "https://github.com/dpertierra/msmod-lbds-plugin-store",
+      "apiVersion": "1.0.5",
+      "permissions": [
+        "fs.project",
+        "fs.write.project",
+        "ui.dialogs",
         "ui.toasts"
       ]
     }
