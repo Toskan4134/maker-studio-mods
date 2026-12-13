@@ -1164,7 +1164,7 @@ It accepts any of three forms, resolved in order:
    `arrow-down-right`, `badge`, `book`, `code-slash`, `crosshair`, `fog`, `panorama`, `neighbor-maps`,
    `magic-eraser`, `wand`, `jump`, `replace`, `magnifier`, `maximize`, `grip-vertical`, `overflow`,
    `heart`, `home`, `music`, `pin`, `store`, `window-title`, `window-minimize`, `window-maximize`,
-   `window-restore`, `discord-brand`, `github-brand`, `kofi-brand`, `x-brand`, `vscode-brand`.
+   `window-restore`, `discord-brand`, `github-brand`, `kofi-brand`, `x-brand`, `vscode-brand`, `users`.
 2. **Raw inline SVG markup** — any string containing a `<` is rendered as-is.
 3. **A single unicode glyph** — anything else (e.g. `"📊"`).
 
