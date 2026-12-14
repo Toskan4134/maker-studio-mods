@@ -1,7 +1,7 @@
 {
   "$schema": "./schema/index.schema.json",
   "schemaVersion": 2,
-  "updatedAt": "2026-12-14T12:57:50Z",
+  "updatedAt": "2026-12-14T20:29:21Z",
   "mods": [
     {
       "id": "com.toskan4134.image-to-tileset",
@@ -156,9 +156,9 @@
         }
       ],
       "repo": "MellowB1/Maker-Studio-Transparecies",
-      "version": "1.2.3",
-      "assetName": "com.mellow.transparencies-1.2.3.zip",
-      "sha256": "1b9c5bd08da6b38ee47cf508d4f91b1f1133b85bf9335f448e03cd3140b5b3a2",
+      "version": "1.2.4",
+      "assetName": "com.mellow.transparencies-1.2.4.zip",
+      "sha256": "827d51cb96f9f41399cb98344ac8866ed4814eb5db89205702ceff5e5ee0ecf6",
       "description": "Registers Priority 666 (Transparencies) in the tileset properties dropdown for [MDLN] Building Transparency, and hides gap options in the priority list.",
       "tags": [
         "tilesets",
