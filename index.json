@@ -1,7 +1,7 @@
 {
   "$schema": "./schema/index.schema.json",
   "schemaVersion": 2,
-  "updatedAt": "2026-12-13T22:55:41Z",
+  "updatedAt": "2026-12-14T12:57:50Z",
   "mods": [
     {
       "id": "com.toskan4134.image-to-tileset",
@@ -204,9 +204,9 @@
         }
       ],
       "repo": "Bird-South/ms-zh-cn",
-      "version": "1.6.0",
-      "assetName": "com.bird.zh-cn-1.6.0.zip",
-      "sha256": "5bf1b77798adbedf6d54d01a91c6426317d85ce7d131a4b9e2a49cac7b85c61a",
+      "version": "1.8.0",
+      "assetName": "com.bird.zh-cn-1.8.0.zip",
+      "sha256": "f8c3eb6ed06420d5aef729a897c97acd1ae56991e69df492fbc95a9426341c81",
       "description": "Add Simplified Chinese support for Maker Studio, along with the Chinese localization of the PBS Editor Mod.",
       "tags": [
         "ui",
