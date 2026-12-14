@@ -94,31 +94,6 @@
       "sha256": "11693fb0217af76e56522a251476862e012adaa2854e1f7a1a0a51d68ec8208f"
     },
     {
-      "id": "com.c14.custom-terrain-tags",
-      "name": "Custom Terrain Tags",
-      "authors": [
-        {
-          "name": "C14"
-        }
-      ],
-      "repo": "diamond-paz-martin/Custom-Terrain-Tags",
-      "version": "1.0.0",
-      "assetName": "com.c14.custom-terrain-tags-1.0.0.zip",
-      "sha256": "4ab35ec965f1a3a6be3766542919b5529ee01497255527833e4e3fff30779bd1",
-      "description": "Añade y gestiona Terrain Tags personalizadas (18+).",
-      "tags": [
-        "tools",
-        "editor",
-        "terrain-tags"
-      ],
-      "homepage": "https://github.com/diamond-paz-martin/Custom-Terrain-Tags",
-      "apiVersion": "1.0.0",
-      "permissions": [
-        "fs.project",
-        "fs.write.project"
-      ]
-    },
-    {
       "authors": [
         {
           "name": "miquel17",
