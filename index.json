@@ -1,7 +1,7 @@
 {
   "$schema": "./schema/index.schema.json",
   "schemaVersion": 2,
-  "updatedAt": "2026-12-16T21:17:32Z",
+  "updatedAt": "2026-12-18T00:11:16Z",
   "mods": [
     {
       "id": "com.toskan4134.image-to-tileset",
@@ -48,9 +48,9 @@
         }
       ],
       "repo": "Toskan4134/msmod-pbs-editor",
-      "version": "1.6.1",
-      "assetName": "com.toskan4134.pbs-editor-1.6.1.zip",
-      "sha256": "92b4fab631851a514565752308f1c1621ceecd9ca9f93e698e77e3c230263ccd",
+      "version": "1.6.2",
+      "assetName": "com.toskan4134.pbs-editor-1.6.2.zip",
+      "sha256": "d4fee090e79f21ee06edd258787203f4beedf5b0be040f3f31c5ff99dde3ba0f",
       "description": "Edit Pokémon Essentials PBS files directly from the editor. Supports v16, v17, and v21 formats.",
       "tags": [
         "pbs",
