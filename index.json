@@ -344,9 +344,9 @@
         }
       ],
       "repo": "dpertierra/msmod-lbds-plugin-store",
-      "version": "1.3.0",
-      "assetName": "com.dpertierra.lbds-plugin-store-1.3.0.zip",
-      "sha256": "bbc4175a4ad3c8abc6493c1809faca156560a3b7b4f1384f6426f62653a78e94",
+      "version": "1.4.0",
+      "assetName": "com.dpertierra.lbds-plugin-store-1.4.0.zip",
+      "sha256": "8691a0eee87a967f8eef62f2289c387406945e2b18050ca98dfce48257d9fa37",
       "description": "Instala, actualiza y desinstala plugins, gráficos y audio del catálogo de La Base de Sky en tu proyecto.",
       "tags": [
         "lbds",
