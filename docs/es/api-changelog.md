@@ -22,10 +22,6 @@ Cuando hay un salto de versión major, este archivo recibe una sección con la n
 
 ---
 
-## Sin publicar
-
-- Las API de tiles y pinceles también exponen la saturación absoluta del editor como valores de 201 a 301. Los multiplicadores de 0 a 200 conservan su significado.
-
 ## 1.0.5
 
 Sale con Maker Studio v1.12.0. Los mods que apuntan a `1.0.4` siguen funcionando sin cambios.
@@ -44,6 +40,7 @@ Declara `"apiVersion": "1.0.5"` solo si usas algo de esta sección.
 
 ### Añadido
 
+- Las API de tiles y pinceles también exponen la saturación absoluta del editor como valores de 201 a 301. Los multiplicadores de 0 a 200 conservan su significado.
 - `ctx.map` permite consultar, añadir, modificar y eliminar conexiones con vecinos y capas de imagen de referencia.
 - Cambia la colocación de referencias mediante `ctx.map.updateReference()` y escucha `map.neighbors.changed` y `map.references.changed`.
 - **`ctx.shadow.getConfig?()` / `ctx.shadow.setConfig?()`** leen y editan la dirección, altura, tinte, opacidad, desplazamientos y segunda sombra 3D de una sombra (`PublicShadowConfig`). `setConfig` regenera la imagen desde sus tiles de origen en su sitio, en un único paso de deshacer. Ver [api-reference.md](./api-reference.md#configuración-de-sombra).

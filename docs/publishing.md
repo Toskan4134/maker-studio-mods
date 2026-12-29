@@ -324,6 +324,8 @@ Open Maker Studio → **Mods → Mod Manager → Marketplace** → click **Refre
 
 That's it. You shipped a mod.
 
+To link to it from your README or website, use `maker-studio://marketplace/YOUR_MOD_ID` (Maker Studio v1.12.2 or newer). It opens the Marketplace with your mod in the search box; the user still clicks **Install** and accepts the permissions. GitHub does not make `maker-studio://` links clickable, so put it in a web page or show it as text.
+
 ---
 
 ## Releasing updates

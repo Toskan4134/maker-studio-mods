@@ -1,6 +1,6 @@
 # Referencia de la API
 
-La versión actual de la API es **1.0.2**. Los mods declaran vía `manifest.apiVersion` la versión que
+La versión actual de la API es **1.0.5**. Los mods declaran vía `manifest.apiVersion` la versión que
 introdujo lo más nuevo que usan — un editor más antiguo rechaza un mod que pide más de lo que ofrece.
 Consulta [api-changelog.md](api-changelog.md) para ver qué entró en cada versión.
 

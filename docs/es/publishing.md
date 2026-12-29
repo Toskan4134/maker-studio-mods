@@ -325,6 +325,8 @@ Abre Maker Studio → **Mods → Mod Manager → Marketplace** → pulsa **Refre
 
 Eso es todo. Has publicado un mod.
 
+Para enlazarlo desde tu README o tu web, usa `maker-studio://marketplace/ID_DE_TU_MOD` (Maker Studio v1.12.2 o posterior). Abre el Marketplace con tu mod en el buscador; el usuario sigue teniendo que pulsar **Install** y aceptar los permisos. GitHub no convierte los enlaces `maker-studio://` en enlaces pulsables, así que ponlo en una página web o muéstralo como texto.
+
 ---
 
 ## Publicar actualizaciones
